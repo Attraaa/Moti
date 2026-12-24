@@ -234,7 +234,7 @@ test('issue delivery is per incident, suppressed delivery consumes no episode, a
 
 test('old or repeatedly failing issue delivery cannot flood Windows', () => {
   const q = createIssueQueue(); q.set({ key: 'upper', id: 'old', code: 'upper-analysis' }, 0); assert.equal(q.next(60000), null);
-  q.set({ key: 'auth', id: '1', code: 'auth' }, 60000); const incident = q.next(60000);
+  q.set({ key: 'tracking', id: '1', code: 'tracking' }, 60000); const incident = q.next(60000);
   for (const at of [60000, 75000, 90000]) { assert.equal(q.next(at), incident); q.acknowledge(incident, { ok: false }, at); }
   assert.equal(q.next(105000), null);
 });

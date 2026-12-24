@@ -8,7 +8,7 @@ import './shell.css';
 const SIDEBAR_KEY = 'postureAI.sidebar';
 
 /**
- * The signed-in frame (2026-12-02): the sidebar runs from the top of the window to the bottom, and the page column holds
+ * The app's frame (2026-12-02): the sidebar runs from the top of the window to the bottom, and the page column holds
  * the window strip (the row of the native caption buttons) above the page. The sidebar slides out with the button in its
  * top row and comes back with the one at the left of the strip; the choice is kept on this device. Focus moves to the
  * button that took the place of the one pressed.

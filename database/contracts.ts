@@ -17,7 +17,6 @@ export interface Totals {
 }
 export interface PostureRecord extends Totals {
   id: string;
-  owner: string;
   mode: RecordMode;
   startedAt: number;
   updatedAt: number;
@@ -39,16 +38,9 @@ export interface RecordBatch {
   buckets: MinuteBucket[];
 }
 export interface RecordQuery {
-  owner: string;
   from: string;
   to: string;
-  mode?: RecordMode;
   offset?: number;
-}
-export interface RecordPage {
-  counts: Record<string, number>;
-  records: PostureRecord[];
-  hasMore: boolean;
 }
 export interface RecordDetail {
   record: PostureRecord;
@@ -65,22 +57,24 @@ export interface StatisticsRow extends Totals {
   recordIds: string[];
 }
 export type RecordsResult<T> = { ok: true; value: T } | { ok: false; error: string };
-/** Owner arguments name the logged-in user; the server authorizes by its token, not by these. */
+/** One data folder holds one person's records, kept by the main process in SQLite (sqlite/repository.ts). */
 export interface RecordsApi {
-  generation(owner: string): Promise<RecordsResult<number>>;
+  generation(): Promise<RecordsResult<number>>;
   write(batch: RecordBatch): Promise<RecordsResult<void>>;
-  list(query: RecordQuery): Promise<RecordsResult<RecordPage>>;
-  detail(owner: string, id: string): Promise<RecordsResult<RecordDetail>>;
+  detail(id: string): Promise<RecordsResult<RecordDetail>>;
   statistics(query: RecordQuery): Promise<RecordsResult<StatisticsRow[]>>;
   writeEye(batch: import('./eye').EyeBatch): Promise<RecordsResult<void>>;
   eyeStatistics(query: RecordQuery): Promise<RecordsResult<import('./eye').EyeStatisticsRow[]>>;
-  eyeDetail(owner: string, id: string): Promise<RecordsResult<import('./eye').EyeDetail>>;
+  eyeDetail(id: string): Promise<RecordsResult<import('./eye').EyeDetail>>;
   history(query: RecordQuery): Promise<RecordsResult<import('./eye').HistoryPage>>;
-  clear(owner: string): Promise<RecordsResult<number>>;
   writeKeyboard(batch: import('./keyboard').KeyboardBatch): Promise<RecordsResult<void>>;
   keyboardStatistics(query: import('./keyboard').KeyboardQuery): Promise<RecordsResult<import('./keyboard').KeyboardStored[]>>;
-  keyboardDetail(owner: string, id: string): Promise<RecordsResult<import('./keyboard').KeyboardStored>>;
+  keyboardDetail(id: string): Promise<RecordsResult<import('./keyboard').KeyboardStored>>;
+  clear(): Promise<RecordsResult<number>>;
 }
+/** The requests the page may send to the main process, one for each function of RecordsApi. */
+export const RECORD_COMMANDS = ['generation', 'write', 'detail', 'statistics', 'writeEye', 'eyeStatistics', 'eyeDetail',
+  'history', 'writeKeyboard', 'keyboardStatistics', 'keyboardDetail', 'clear'] as const satisfies readonly (keyof RecordsApi)[];
 export const emptyTotals = (): Totals => ({ runMs: 0, validMs: 0, scoreTimeSum: 0, deviationMs: 0, deviationEpisodeCount: 0 });
 export const averageScore = (totals: Pick<Totals, 'validMs' | 'scoreTimeSum'>) => totals.validMs > 0 ? totals.scoreTimeSum / totals.validMs : null;
 export function localDateKey(epoch: number, offsetMinutes: number) {
@@ -116,7 +110,7 @@ function totals(value: Record<string, unknown>): Totals {
 }
 export function parseRecord(value: unknown): PostureRecord {
   const row = object(value);
-  exact(row, [...totalKeys, 'id', 'owner', 'mode', 'startedAt', 'updatedAt', 'offsetMinutes', 'scorePolicyVersion', 'habitPolicyVersion', 'longestContinuousMs', 'status']);
+  exact(row, [...totalKeys, 'id', 'mode', 'startedAt', 'updatedAt', 'offsetMinutes', 'scorePolicyVersion', 'habitPolicyVersion', 'longestContinuousMs', 'status']);
   const mode = row.mode as RecordMode;
   const status = row.status;
   if (!RECORD_MODES.includes(mode)) throw new Error('지원하지 않는 기록 모드입니다.');
@@ -125,7 +119,7 @@ export function parseRecord(value: unknown): PostureRecord {
   const updatedAt = number(row.updatedAt, 8e12);
   const offsetMinutes = row.offsetMinutes;
   if (typeof offsetMinutes !== 'number' || !Number.isInteger(offsetMinutes) || Math.abs(offsetMinutes) > 840) throw new Error('시간대가 올바르지 않습니다.');
-  const result: PostureRecord = { ...totals(row), id: recordText(row.id), owner: recordText(row.owner), mode, status,
+  const result: PostureRecord = { ...totals(row), id: recordText(row.id), mode, status,
     startedAt, updatedAt, offsetMinutes, scorePolicyVersion: recordText(row.scorePolicyVersion), habitPolicyVersion: recordText(row.habitPolicyVersion), longestContinuousMs: number(row.longestContinuousMs) };
   if (updatedAt < startedAt || Math.abs(updatedAt - startedAt - result.runMs) > 0.01 || result.longestContinuousMs > result.validMs + 0.01) throw new Error('기록 시간 범위가 일치하지 않습니다.');
   return result;
@@ -150,12 +144,11 @@ export function parseBatch(value: unknown): RecordBatch {
 }
 export function parseQuery(value: unknown): RecordQuery {
   const row = object(value);
-  if (Object.keys(row).some(key => !['owner', 'from', 'to', 'mode', 'offset'].includes(key))) throw new Error('지원하지 않는 조회 조건입니다.');
+  if (Object.keys(row).some(key => !['from', 'to', 'offset'].includes(key))) throw new Error('지원하지 않는 조회 조건입니다.');
   const from = recordText(row.from, 10), to = recordText(row.to, 10);
   for (const date of [from, to]) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date) throw new Error('날짜가 올바르지 않습니다.');
   }
   if (from > to || Date.parse(to) - Date.parse(from) > 366 * 86400_000) throw new Error('조회 기간은 최대 1년입니다.');
-  if (row.mode !== undefined && !RECORD_MODES.includes(row.mode as RecordMode)) throw new Error('지원하지 않는 조회 모드입니다.');
-  return { owner: recordText(row.owner), from, to, mode: row.mode as RecordMode | undefined, offset: row.offset === undefined ? 0 : integer(row.offset) };
+  return { from, to, offset: row.offset === undefined ? 0 : integer(row.offset) };
 }

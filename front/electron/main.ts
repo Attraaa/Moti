@@ -4,10 +4,10 @@ import { randomBytes } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { trustedRecordUrl } from './recordHandlers'
+import { RecordRepository } from '../../database/sqlite/repository'
+import { registerRecordHandlers, trustedRecordUrl } from './recordHandlers'
 import { readKeyboardSettings, chooseKeyboardApp, updateKeyboardSettings, listOpenApps, approveOpenApp, type KeyboardSettings } from './keyboardSettings'
 import { cameraSettingsUrl, canOpenCameraSettings } from './cameraWindow'
-import { isKakaoPlaceUrl } from './externalLinks'
 import { windowAppearance } from './windowAppearance'
 import { parseWindowState, windowBounds, type WindowState } from './windowState'
 import { createPostureTimelineStore } from './postureTimelineStore'
@@ -15,9 +15,6 @@ import { registerNotificationHandlers } from './notificationHandlers'
 import { OverlayWindow } from './overlayWindow'
 import { createDiagnosticLog, watchDiagnostics } from './diagnostics'
 import { waitForKeyboardReady } from './keyboardReady'
-import { registerDesktopApi } from './desktopApi'
-
-declare const MOTI_DESKTOP_API_BASE: string
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -215,12 +212,14 @@ const trustedAppWindow = (event: Electron.IpcMainInvokeEvent | Electron.IpcMainE
   if (!win || event.sender !== win.webContents || event.senderFrame !== win.webContents.mainFrame
     || !trustedRecordUrl(event.senderFrame.url, recordsPageUrl)) throw new Error('허용되지 않은 앱 요청입니다.')
 }
-const cancelApiRequests = registerDesktopApi(ipcMain, trustedAppWindow, MOTI_DESKTOP_API_BASE, path.join(app.getPath('userData'), 'desktop-session.bin'))
+// Opened by the first request. A file that cannot be opened answers each request with the reason, and is tried again.
+let records: RecordRepository | null = null
+registerRecordHandlers(ipcMain, trustedAppWindow, () => records ??= new RecordRepository(path.join(app.getPath('userData'), 'records.sqlite')))
+app.on('will-quit', () => { records?.close(); records = null })
 const timelines = createPostureTimelineStore(path.join(app.getPath('userData'), 'posture-timelines'))
 ipcMain.handle('records:posture-timeline-write', (event, batch) => { trustedAppWindow(event); return timelines.write(batch) })
-ipcMain.handle('records:posture-timelines-read', (event, owner, from, to) => { trustedAppWindow(event); return timelines.read(owner, from, to) })
-ipcMain.handle('records:posture-timelines-day', (event, owner, from, to) => { trustedAppWindow(event); return timelines.readDay(owner, from, to) })
-ipcMain.handle('records:posture-timelines-clear', (event, owner) => { trustedAppWindow(event); return timelines.clear(owner) })
+ipcMain.handle('records:posture-timelines-day', (event, from, to) => { trustedAppWindow(event); return timelines.readDay(from, to) })
+ipcMain.handle('records:posture-timelines-clear', event => { trustedAppWindow(event); return timelines.clear() })
 const clearNotifications = registerNotificationHandlers(ipcMain, {
   trusted: trustedAppWindow,
   supported: () => process.platform === 'win32' && Notification.isSupported(),
@@ -298,31 +297,23 @@ function createWindow() {
     contents !== null && cameraWindow?.webContents === contents && isMainFrame
       && (url || contents.getURL()) === cameraSettingsUrl(recordsPageUrl)
   owner.session.setPermissionCheckHandler((contents, permission, _origin, details) => {
-    const isApp = fromApp(contents, details.isMainFrame, details.requestingUrl)
-    return permission === 'geolocation' ? isApp : permission === 'media' && details.mediaType !== 'audio'
-      && (isApp || fromCameraSettings(contents, details.isMainFrame, details.requestingUrl))
+    return permission === 'media' && details.mediaType !== 'audio' && (fromApp(contents, details.isMainFrame, details.requestingUrl)
+      || fromCameraSettings(contents, details.isMainFrame, details.requestingUrl))
   })
   owner.session.setPermissionRequestHandler((contents, permission, callback, details) => {
-    const isApp = fromApp(contents, details.isMainFrame, details.requestingUrl)
     const mediaTypes = 'mediaTypes' in details ? details.mediaTypes ?? [] : []
-    callback(permission === 'geolocation' ? isApp : permission === 'media'
-      && (isApp || fromCameraSettings(contents, details.isMainFrame, details.requestingUrl))
+    callback(permission === 'media' && (fromApp(contents, details.isMainFrame, details.requestingUrl)
+      || fromCameraSettings(contents, details.isMainFrame, details.requestingUrl))
       && mediaTypes.includes('video') && !mediaTypes.includes('audio'))
   })
 
   // Test active push message to Renderer-process.
   win.webContents.on('will-navigate', (event, url) => { if (!trustedRecordUrl(url, recordsPageUrl)) event.preventDefault() })
-  win.webContents.setWindowOpenHandler(({ url, frameName }) => {
-    if (isKakaoPlaceUrl(url)) {
-      void shell.openExternal(url)
-      return { action: 'deny' }
-    }
-    return canOpenCameraSettings(url, frameName, recordsPageUrl)
-      ? { action: 'allow', overrideBrowserWindowOptions: { parent: win!, minWidth: 800, minHeight: 480,
-        autoHideMenuBar: true, title: '카메라 설정 · Moti', titleBarStyle: 'hidden', ...windowAppearance(windowTheme),
-        webPreferences: { contextIsolation: true, nodeIntegration: false, backgroundThrottling: false, preload: undefined } } }
-      : { action: 'deny' }
-  })
+  win.webContents.setWindowOpenHandler(({ url, frameName }) => canOpenCameraSettings(url, frameName, recordsPageUrl)
+    ? { action: 'allow', overrideBrowserWindowOptions: { parent: win!, minWidth: 800, minHeight: 480,
+      autoHideMenuBar: true, title: '카메라 설정 · Moti', titleBarStyle: 'hidden', ...windowAppearance(windowTheme),
+      webPreferences: { contextIsolation: true, nodeIntegration: false, backgroundThrottling: false, preload: undefined } } }
+    : { action: 'deny' })
   win.webContents.on('did-create-window', child => {
     cameraWindow = child
     child.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
@@ -334,10 +325,9 @@ function createWindow() {
   win.on('restore', () => { if (overlay?.isActive()) overlay.back() })
   win.webContents.on('did-start-navigation', details => {
     // Hash-router navigation keeps the measurement owner and its Python service alive.
-    if (details.isMainFrame && !details.isSameDocument) { cancelApiRequests(); overlay?.invalidate(); stopKeyboardService(); clearNotifications() }
+    if (details.isMainFrame && !details.isSameDocument) { overlay?.invalidate(); stopKeyboardService(); clearNotifications() }
   })
-  win.webContents.on('render-process-gone', () => { cancelApiRequests(); overlay?.invalidate(); stopKeyboardService(); clearNotifications() })
-  win.on('closed', cancelApiRequests)
+  win.webContents.on('render-process-gone', () => { overlay?.invalidate(); stopKeyboardService(); clearNotifications() })
   // Kept as the window was before any minimize (opening the overlay minimizes it), and saved on every close request.
   let state: WindowState = { bounds, maximized: false }
   const remember = () => { if (win && !win.isMinimized()) state = { bounds: win.getNormalBounds(), maximized: win.isMaximized() } }
@@ -352,7 +342,7 @@ function createWindow() {
     overlay?.back()
     event.preventDefault()
     if (!closingTimer) {
-      // No answer in 5 s means the screen could not save; the log tells a frozen screen from a failed upload.
+      // No answer in 5 s means the screen could not save; the log tells a frozen screen from a failed save.
       closingTimer = setTimeout(() => { diagnostics.write('close-timeout'); void completeClose(false) }, 5000)
       win?.webContents.send('records:closing')
     }

@@ -8,7 +8,7 @@ export interface KeyboardCount {
   verdict: KeyboardVerdict; reason: string; count: number;
 }
 export interface KeyboardRecord {
-  id: string; owner: string; startedAt: number; updatedAt: number; offsetMinutes: number;
+  id: string; startedAt: number; updatedAt: number; offsetMinutes: number;
   status: 'running' | 'finished' | 'interrupted'; policyVersion: string; recognitionVersion: string;
   nearbyCredit: number; total: number;
   quality?: KeyboardInputQuality;
@@ -18,11 +18,7 @@ export interface KeyboardBatch {
   schemaVersion: 1; generation: number; sequence: number; record: KeyboardRecord; counts: KeyboardCount[];
 }
 export interface KeyboardStored { record: KeyboardRecord; counts: KeyboardCount[] }
-/** Calendar entries carry a summary, never the full per-key count payload. */
-export interface KeyboardHistoryRecord extends KeyboardRecord {
-  mode: 'keyboard'; summary: { score: number | null; coverage: number | null; valid: number };
-}
-export interface KeyboardQuery { owner: string; from: string; to: string }
+export interface KeyboardQuery { from: string; to: string }
 export const RECOGNITION_VERSION = 'hands-label-distance-v2';
 export const KEYBOARD_CODES = new Set([
   ...Array.from({ length: 26 }, (_, i) => `Key${String.fromCharCode(65 + i)}`),
@@ -58,12 +54,12 @@ function date(value: unknown) {
 }
 export function parseKeyboardRecord(input: unknown): KeyboardRecord {
   const hasQuality = !!input && typeof input === 'object' && 'quality' in input;
-  const row = object(input, ['id', 'owner', 'startedAt', 'updatedAt', 'offsetMinutes', 'status', 'policyVersion', 'recognitionVersion', 'nearbyCredit', 'total',
+  const row = object(input, ['id', 'startedAt', 'updatedAt', 'offsetMinutes', 'status', 'policyVersion', 'recognitionVersion', 'nearbyCredit', 'total',
     ...(hasQuality ? ['quality'] : [])]);
   const startedAt = integer(row.startedAt, 8e12), updatedAt = integer(row.updatedAt, 8e12);
   if (updatedAt < startedAt || typeof row.offsetMinutes !== 'number' || !Number.isInteger(row.offsetMinutes) || Math.abs(row.offsetMinutes) > 840) throw new Error('키보드 시간 범위가 잘못되었습니다.');
   if (!['running', 'finished', 'interrupted'].includes(String(row.status))) throw new Error('키보드 기록 상태가 잘못되었습니다.');
-  return { id: recordText(row.id), owner: recordText(row.owner), startedAt, updatedAt, offsetMinutes: row.offsetMinutes,
+  return { id: recordText(row.id), startedAt, updatedAt, offsetMinutes: row.offsetMinutes,
     status: row.status as KeyboardRecord['status'], policyVersion: recordText(row.policyVersion), recognitionVersion: recordText(row.recognitionVersion),
     nearbyCredit: integer(row.nearbyCredit, 100), total: integer(row.total), ...(hasQuality ? { quality: parseInputQuality(row.quality) } : {}) };
 }
@@ -94,11 +90,11 @@ export function parseKeyboardBatch(input: unknown): KeyboardBatch {
   return { schemaVersion: 1, generation: integer(row.generation), sequence: integer(row.sequence), record, counts };
 }
 export function parseKeyboardQuery(input: unknown): KeyboardQuery {
-  const row = object(input, ['owner', 'from', 'to']);
+  const row = object(input, ['from', 'to']);
   return parseQuery(row);
 }
 export interface KeyboardTotals { preferred: number; acceptable: number; nearby: number; mismatch: number; unknown: number; unsupported: number }
-/** Shared by per-key summaries and the server's compact calendar aggregates. */
+/** Shared by the per-key summaries and the live score. */
 export function keyboardTotalsSummary(totals: KeyboardTotals, nearbyCredit = 70) {
   const { preferred, acceptable, nearby, mismatch, unknown } = totals;
   const valid = preferred + acceptable + nearby + mismatch;

@@ -1,16 +1,11 @@
 import { mkdir, open, readdir, readFile, rm } from 'node:fs/promises';
-import { readDailyTimelineSession, readPostureSecond, readReviewSession, type DailyTimelineSession, type ReviewSession } from '../src/features/records/reviewSession.ts';
-import { join, sep } from 'node:path';
+import { readDailyTimelineSession, readPostureSecond, type DailyTimelineSession } from '../src/features/records/reviewSession.ts';
+import { join } from 'node:path';
 import { savePostureTimelineSummary } from './postureTimelineSummaryFile.ts';
 import {
   POSTURE_TIMELINE_BATCH_SIZE, isPostureTimelineMeasure, postureTimelineEnd, postureTimelineHeader, postureTimelineSample,
   type PostureTimelineBatch,
 } from '../src/features/records/postureTimelineContract.ts';
-
-const accountDirectory = (root: string, owner: unknown) => {
-  if (typeof owner !== 'string' || !/^[0-9]{1,20}$/.test(owner)) throw new Error('잘못된 기록 계정입니다.');
-  return join(root, `account-${owner}`);
-};
 
 const isNumberBetween = (value: unknown, min: number, max: number): value is number =>
   typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
@@ -32,10 +27,10 @@ const isBatch = (input: unknown): input is PostureTimelineBatch => {
 
 type Position = { created: boolean; bytes: number; nextSecond: number };
 
-export function createPostureTimelineStore(root: string) {
+export function createPostureTimelineStore(directory: string) {
   const positions = new Map<string, Position>();
   let pending: Promise<unknown> = Promise.resolve();
-  // Clearing an account must take place after its in-flight writes, including failed writes.
+  // Clearing must take place after in-flight writes, including failed writes.
   const enqueue = <T>(operation: () => Promise<T>) => {
     const result = pending.then(operation);
     pending = result.catch(() => {});
@@ -44,8 +39,7 @@ export function createPostureTimelineStore(root: string) {
 
   const write = (input: unknown) => enqueue(async () => {
     if (!isBatch(input)) throw new Error('잘못된 상체 기록입니다.');
-    const { owner, session, points, endedAt } = input;
-    const directory = accountDirectory(root, owner);
+    const { session, points, endedAt } = input;
     const filename = join(directory, `${session.id}.jsonl`);
     const position = positions.get(filename) ?? { created: false, bytes: 0, nextSecond: 1 };
     if (points.length && points[0].second !== position.nextSecond) throw new Error('상체 기록의 시간 순서가 올바르지 않습니다.');
@@ -81,35 +75,12 @@ export function createPostureTimelineStore(root: string) {
     if (endedAt !== null) positions.delete(filename);
   });
 
-  const clear = (owner: unknown) => enqueue(async () => {
-    const directory = accountDirectory(root, owner);
+  const clear = () => enqueue(async () => {
     await rm(directory, { recursive: true, force: true });
-    for (const filename of positions.keys()) {
-      if (filename.startsWith(directory + sep)) positions.delete(filename);
-    }
+    positions.clear();
   });
 
-  const read = (owner: unknown, from: number, to: number) => enqueue(async () => {
-    const directory = accountDirectory(root, owner);
-    if (!Number.isFinite(from) || !Number.isFinite(to) || to <= from) throw new Error('잘못된 조회 기간입니다.');
-    const files = await readdir(directory, { withFileTypes: true }).catch((error: NodeJS.ErrnoException) => {
-      if (error.code === 'ENOENT') return [];
-      throw error;
-    });
-    const sessions: ReviewSession[] = [];
-    for (const file of files) {
-      if (!file.isFile() || !file.name.endsWith('.summary.json')) continue;
-      const raw = await readFile(join(directory, file.name), 'utf8');
-      try {
-        const session = readReviewSession(JSON.parse(raw), from, to);
-        if (session) sessions.push(session);
-      } catch (error) { if (!(error instanceof SyntaxError)) throw error; }
-    }
-    return sessions;
-  });
-
-  const readDay = (owner: unknown, from: number, to: number) => enqueue(async () => {
-    const directory = accountDirectory(root, owner);
+  const readDay = (from: number, to: number) => enqueue(async () => {
     if (!Number.isFinite(from) || !Number.isFinite(to) || to <= from || to - from > 25 * 3_600_000) throw new Error('잘못된 조회 날짜입니다.');
     const files = await readdir(directory, { withFileTypes: true }).catch((error: NodeJS.ErrnoException) => {
       if (error.code === 'ENOENT') return [];
@@ -140,5 +111,5 @@ export function createPostureTimelineStore(root: string) {
     }
     return sessions;
   });
-  return { write, read, readDay, clear };
+  return { write, readDay, clear };
 }

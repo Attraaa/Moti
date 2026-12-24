@@ -57,7 +57,7 @@ test('number tiles keep missing apart from zero and show comparison chips', () =
 });
 
 const keyboardStored = () => ({
-  record: { id: 'k1', owner: '7', startedAt: Date.parse('2026-10-02T02:00:00Z'), updatedAt: Date.parse('2026-10-02T02:20:00Z'),
+  record: { id: 'k1', startedAt: Date.parse('2026-10-02T02:00:00Z'), updatedAt: Date.parse('2026-10-02T02:20:00Z'),
     offsetMinutes: -540, status: 'finished', policyVersion: 'ansi-qwerty-touch:2.0.0',
     recognitionVersion: 'hands-label-distance-v2', nearbyCredit: 70, total: 10 },
   counts: [
@@ -77,7 +77,7 @@ test('keyboard tab keeps its own terms, drops the session list and links to hist
   assert.match(html(KeyboardStatistics, { ...props, data: [] }), /선택한 기간의 키보드 집계가 없습니다/);
 });
 
-const posture = (over = {}) => ({ id: 's1:turtle', owner: '7', mode: 'turtle',
+const posture = (over = {}) => ({ id: 's1:turtle', mode: 'turtle',
   startedAt: Date.parse('2026-10-02T01:05:00Z'), updatedAt: Date.parse('2026-10-02T01:23:00Z'), offsetMinutes: -540,
   scorePolicyVersion: CURRENT_POLICIES.turtle, habitPolicyVersion: CURRENT_POLICIES.habit,
   longestContinuousMs: 0, status: 'finished',
@@ -106,7 +106,7 @@ test('record rows (Slack messages) repeat the main numbers and length under the 
 
 test('record detail: a camera run shows 자세 and 눈 numbers in two rows without boxes, then one picture (시안 H01)', () => {
   const run = '9b8a7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d';
-  const eyeRecord = { id: `camera:${run}:eye`, owner: '7', mode: 'eye', startedAt: Date.parse('2026-10-02T01:05:00Z'),
+  const eyeRecord = { id: `camera:${run}:eye`, mode: 'eye', startedAt: Date.parse('2026-10-02T01:05:00Z'),
     updatedAt: Date.parse('2026-10-02T01:23:00Z'), offsetMinutes: -540, policyVersion: CURRENT_POLICIES.eye, status: 'finished',
     runMs: 18 * 60_000, validMs: 9 * 60_000, blinks: 126, breaks: 1, nearReminders: 3, openReminders: 2 };
   const lone = { ...eyeRecord, id: 'e1', startedAt: Date.parse('2026-10-02T04:00:00Z'), updatedAt: Date.parse('2026-10-02T04:10:00Z'),

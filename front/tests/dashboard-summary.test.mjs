@@ -17,23 +17,13 @@ const balanceRow = (over = {}) => postureRow({ mode: 'balance', scorePolicyVersi
 const eyeRow = (over = {}) => ({ date: TODAY, hour: '13', policyVersion: 'eye-habits-v2', sessionCount: 1,
   runMs: 600_000, validMs: 600_000, blinks: 140, breaks: 2, nearReminders: 0, openReminders: 0, ...over });
 const keyboardStored = (over = {}) => ({
-  record: { id: 'k1', owner: '7', startedAt: at('2026-10-06T01:40:00Z'), updatedAt: at('2026-10-06T01:58:00Z'),
+  record: { id: 'k1', startedAt: at('2026-10-06T01:40:00Z'), updatedAt: at('2026-10-06T01:58:00Z'),
     offsetMinutes: KST, status: 'finished', policyVersion: 'ansi-qwerty-touch:2.0.0',
     recognitionVersion: 'hands-label-distance-v2', nearbyCredit: 70, total: 10, ...over },
   counts: [
     { date: TODAY, code: 'KeyA', context: 'plain', finger: 'left:pinky', verdict: 'preferred', reason: 'preferred-finger', count: 8 },
     { date: TODAY, code: 'KeyA', context: 'plain', finger: 'left:ring', verdict: 'nearby', reason: 'neighboring-finger', count: 2 },
   ] });
-
-test('a keyboard entry in mixed history does not duplicate the keyboard record', () => {
-  const stored = keyboardStored();
-  const history = { ...stored.record, mode: 'keyboard', summary: keyboardSummary(stored.counts, stored.record.nearbyCredit) };
-  const entries = dayEntries([history], [stored], TODAY);
-  assert.equal(entries.length, 1);
-  assert.equal(entries[0].mode, 'keyboard');
-  assert.equal(entries[0].score, 94);
-  assert.equal(day({ keyboard: [stored] }).keyboard.sessions, 1);
-});
 
 test('a seven-day period covers six days back to today across month and year boundaries', () => {
   assert.deepEqual(periodDates('2026-10-06', 7),
@@ -132,12 +122,12 @@ test('chart floor rounds the lowest score down to ten and stays below 100', () =
   assert.equal(scoreFloor([]), 0);
 });
 
-const postureRecord = (over = {}) => ({ id: 's1:turtle', owner: '7', mode: 'turtle',
+const postureRecord = (over = {}) => ({ id: 's1:turtle', mode: 'turtle',
   startedAt: at('2026-10-06T00:12:00Z'), updatedAt: at('2026-10-06T00:37:00Z'), offsetMinutes: KST,
   scorePolicyVersion: 'upper-body-neck-v3-a', habitPolicyVersion: 'reference-deviation-v1',
   longestContinuousMs: 0, status: 'finished',
   runMs: 25 * 60_000, validMs: 25 * 60_000, scoreTimeSum: 25 * 60_000 * 84, deviationMs: 0, deviationEpisodeCount: 0, ...over });
-const eyeRecord = (over = {}) => ({ id: 'e1', owner: '7', mode: 'eye',
+const eyeRecord = (over = {}) => ({ id: 'e1', mode: 'eye',
   startedAt: at('2026-10-06T04:05:00Z'), updatedAt: at('2026-10-06T04:45:00Z'), offsetMinutes: KST,
   policyVersion: 'eye-habits-v2', status: 'finished',
   runMs: 40 * 60_000, validMs: 40 * 60_000, blinks: 560, breaks: 2, nearReminders: 0, openReminders: 0, ...over });

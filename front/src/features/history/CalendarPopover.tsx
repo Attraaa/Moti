@@ -9,7 +9,7 @@ const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 const STEP: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
 
 /**
- * The small month calendar shared by 통계 (one day) and AI 총평 (a range of up to 7 days), 2026-12-01. It opens from a
+ * The small month calendar shared by 통계 (one day) and 총평 (a range of up to 7 days), 2026-12-01. It opens from a
  * date button, shows which days have records, and closes on Escape or a press outside it; the page decides what a
  * pressed day does. Future days cannot be chosen.
  */

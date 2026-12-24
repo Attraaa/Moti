@@ -15,7 +15,7 @@ export const paneWidth = (size: PaneSize, pageWidth: number) => {
  * A pane whose edge can be dragged (2026-12-02). It follows the pointer from PANE_MIN_PX and snaps like a magnet while
  * the button is still held: pushed past its narrowest to under PANE_CLOSE_PX it closes. On a screen with a wider layout
  * (`wide`, home: 나란히 보기) it snaps to that layout at about half the page (PANE_SNAP_PX before it, or where the body
- * would get narrower than MIN_BODY_PX) and goes no further; elsewhere it stops at half the page (통계·학습이력·AI 총평).
+ * would get narrower than MIN_BODY_PX) and goes no further; elsewhere it stops at half the page (통계·학습이력).
  * Pulled back PANE_PULL_PX past a snap point in the same drag, it lets go again.
  */
 export const PANE_MIN_PX = 240;
@@ -96,7 +96,7 @@ export function usePaneDrag(size: PaneSize, dock: PaneDock, onDock: (next: PaneD
   return { live, wide, begin };
 }
 
-/** The drag of a pane on a screen without a wider layout (통계·학습이력·AI 총평): it resizes and closes, as on home. */
+/** The drag of a pane on a screen without a wider layout (통계·학습이력): it resizes and closes, as on home. */
 export function usePaneResize(pane: PaneState, size: PaneSize): PaneDrag {
   return usePaneDrag(size, pane.open ? 'pane' : 'closed', (next, pageWidth) => {
     pane.measure(pageWidth, size);

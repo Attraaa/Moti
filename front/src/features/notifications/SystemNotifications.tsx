@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { recordingFailedForCurrentOwner, subscribeRecording } from '../records/recording';
-import { getCurrentUser } from '../../utils/authStore';
+import { recordingFailed, subscribeRecording } from '../records/recording';
 import { createIssueQueue, SYSTEM_ISSUE_EVENT, type IssueEvent } from './issues';
 import { useNotificationEnvironment } from './useNotificationEnvironment';
 import { reportNotificationDelivery } from './delivery';
@@ -15,7 +14,7 @@ export default function SystemNotifications() {
   const current = useRef(environment);
   useLayoutEffect(() => { current.current = environment; });
   const queue = useRef(createIssueQueue());
-  const failed = useSyncExternalStore(subscribeRecording, recordingFailedForCurrentOwner, () => false);
+  const failed = useSyncExternalStore(subscribeRecording, recordingFailed, () => false);
   useEffect(() => {
     const issues = queue.current;
     if (!failed || !environment.settings.enabled) { issues.set({ key: 'storage', id: '', code: null }, performance.now()); return; }
@@ -24,13 +23,11 @@ export default function SystemNotifications() {
   }, [failed, environment.settings.enabled]);
   useEffect(() => {
     const issues = queue.current;
-    let pending = false, alive = true, owner = getCurrentUser()?.id, enabled = current.current.settings.enabled;
+    let pending = false, alive = true, enabled = current.current.settings.enabled;
     const receive = (event: Event) => { const issue = (event as CustomEvent<IssueEvent>).detail; if (current.current.settings.enabled || !issue.code) issues.set(issue, performance.now()); };
     const tick = () => {
-      const nextOwner = getCurrentUser()?.id;
-      if (owner !== nextOwner) { owner = nextOwner; issues.clear(!nextOwner); void window.motiNotifications?.clear('issue'); }
       const { allowed, settings } = current.current;
-      if (recordingFailedForCurrentOwner()) issues.refresh('storage', performance.now());
+      if (recordingFailed()) issues.refresh('storage', performance.now());
       if (!settings.enabled) { issues.clear(); if (enabled) void window.motiNotifications?.clear('issue'); enabled = false; return; }
       enabled = true;
       const incident = issues.next(performance.now());
@@ -45,7 +42,7 @@ export default function SystemNotifications() {
     };
     const off = window.motiDesktop?.onNavigate(target => {
       const card = ({ '/dashboard?mode=upper_body': '상체 모니터링', '/dashboard?mode=keyboard': '키보드 모니터링' } as Record<string, string>)[target];
-      if (!card && !['/dashboard', '/login', statisticsTarget('upper_body'), statisticsTarget('keyboard')].includes(target)) return;
+      if (!card && !['/dashboard', statisticsTarget('upper_body'), statisticsTarget('keyboard')].includes(target)) return;
       navigation.current(target, target.startsWith('/statistics?') ? { state: { focusStatisticsTab: true } } : undefined);
       // Mode alerts show that mode's home card; the plain home target is the storage notice.
       if (card) window.setTimeout(() => document.querySelector(`section[aria-label="${card}"]`)?.scrollIntoView({ block: 'start' }), 150);

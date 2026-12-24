@@ -1,7 +1,6 @@
-import type { RecordDetail } from '../../../../database/contracts.ts';
+import type { RecordDetail, StatisticsRow } from '../../../../database/contracts.ts';
 import type { DailyPostureReview, DailyPostureScore, ScorePeriod } from '../../../../database/localReview.ts';
 import { recordsApi, recordValue } from './api.ts';
-import { readBrowserPostureDay } from './postureTimelineBrowser.ts';
 import type { DailyTimelineSession } from './reviewSession.ts';
 
 const MINUTE = 60_000;
@@ -18,7 +17,7 @@ function sessionId(recordId: string) {
   return recordId.replace(/^camera:[a-z\d-]+:/i, '').replace(/:(turtle|balance)$/, '');
 }
 
-function deviceTracks(session: DailyTimelineSession): Track[] {
+function timelineTracks(session: DailyTimelineSession): Track[] {
   const { id, startedAt: start, endedAt: end, scorePolicyVersions } = session;
   const side: Metric = scorePolicyVersions.shoulder.startsWith('upper-body-balance-') ? 'balance' : 'shoulder';
   return (['neck', 'shoulder'] as const).map(key => {
@@ -36,7 +35,7 @@ function deviceTracks(session: DailyTimelineSession): Track[] {
   });
 }
 
-function cloudTrack({ record, buckets }: RecordDetail): Track {
+function minuteTrack({ record, buckets }: RecordDetail): Track {
   const { id, startedAt: start, updatedAt: end, mode, scorePolicyVersion: policy } = record;
   const samples = buckets.flatMap(bucket => {
     if (bucket.validMs <= 0) return [];
@@ -82,10 +81,11 @@ function measurementClock(tracks: Track[], from: number, to: number) {
   return { duration, elapsedAt };
 }
 
-function dayTracks(local: DailyTimelineSession[], cloud: RecordDetail[], from: number, to: number) {
+/** A session's second-by-second timeline replaces its minute buckets. */
+function dayTracks(timelines: DailyTimelineSession[], records: RecordDetail[], from: number, to: number) {
   const trackKey = (t: Track) => `${t.id}:${t.metric}`;
-  const tracksById = new Map(cloud.map(cloudTrack).map(t => [trackKey(t), t]));
-  for (const t of local.flatMap(deviceTracks)) {
+  const tracksById = new Map(records.map(minuteTrack).map(t => [trackKey(t), t]));
+  for (const t of timelines.flatMap(timelineTracks)) {
     if (t.samples.length || !tracksById.has(trackKey(t))) tracksById.set(trackKey(t), t);
   }
   return [...tracksById.values()].filter(t => Math.min(t.end, to) > Math.max(t.start, from));
@@ -96,7 +96,7 @@ export interface SessionBin { minute: number; weighted: number; valid: number }
 export interface NeckSession { id: string; policy: string; bins: SessionBin[] }
 
 /**
- * Neck score of each session by time since that session started (AI 총평 curve). Bins keep raw totals so a session
+ * Neck score of each session by time since that session started (총평 curve). Bins keep raw totals so a session
  * that runs past midnight joins its other day by id.
  */
 function neckSessions(tracks: Track[], from: number, to: number): NeckSession[] {
@@ -120,13 +120,13 @@ function neckSessions(tracks: Track[], from: number, to: number): NeckSession[] 
 }
 
 export interface PostureDay { review: DailyPostureReview | null; sessions: NeckSession[] }
-export function postureDay(local: DailyTimelineSession[], cloud: RecordDetail[], from: number, to: number): PostureDay {
-  const tracks = dayTracks(local, cloud, from, to);
+export function postureDay(timelines: DailyTimelineSession[], records: RecordDetail[], from: number, to: number): PostureDay {
+  const tracks = dayTracks(timelines, records, from, to);
   return { review: summarizeTracks(tracks, from, to), sessions: neckSessions(tracks, from, to) };
 }
 
-export function summarizePostureDay(local: DailyTimelineSession[], cloud: RecordDetail[], from: number, to: number): DailyPostureReview | null {
-  return summarizeTracks(dayTracks(local, cloud, from, to), from, to);
+export function summarizePostureDay(timelines: DailyTimelineSession[], records: RecordDetail[], from: number, to: number): DailyPostureReview | null {
+  return summarizeTracks(dayTracks(timelines, records, from, to), from, to);
 }
 
 function summarizeTracks(tracks: Track[], from: number, to: number): DailyPostureReview | null {
@@ -176,39 +176,21 @@ function summarizeTracks(tracks: Track[], from: number, to: number): DailyPostur
   return scores.length ? { sessions: new Set(tracks.map(t => t.id)).size, measuredMinutes: minute(duration), scores } : null;
 }
 
-export async function loadDailyPosture(owner: string, date: string, signal?: AbortSignal): Promise<PostureDay> {
+/** `rows` are the posture statistics of a period that includes `date`; they name the sessions without a complete timeline. */
+export async function loadDailyPosture(date: string, rows: StatisticsRow[]): Promise<PostureDay> {
   const midnight = new Date(`${date}T00:00:00`);
   const tomorrow = new Date(midnight);
   tomorrow.setDate(tomorrow.getDate() + 1);
   const from = midnight.getTime(), to = tomorrow.getTime();
-  const loadLocal = window.motiRecords?.readPostureDay ?? readBrowserPostureDay;
   const api = recordsApi();
-  const [device, synced] = await Promise.allSettled([
-    loadLocal(owner, from, to),
-    recordValue(api.statistics({ owner, from: date, to: date })),
-  ]);
-  signal?.throwIfAborted();
-  if (device.status === 'rejected') throw device.reason;
-  if (synced.status === 'rejected') {
-    const local = postureDay(device.value, [], from, to);
-    if (local.review) return local;
-    throw synced.reason;
-  }
-  const available = new Set(device.value.flatMap(session => {
-    const tracks = deviceTracks(session);
-    return tracks.filter(t => t.samples.some(sample => sample.end > from && sample.start < to))
-      .map(t => `${t.id}:${t.metric}`);
-  }));
-  const ids = new Set(synced.value.flatMap(row => {
+  const timelines = await api.readPostureDay(from, to);
+  const covered = new Set(timelines.flatMap(session => timelineTracks(session)
+    .filter(t => t.samples.some(sample => sample.end > from && sample.start < to))
+    .map(t => `${t.id}:${t.metric}`)));
+  const ids = new Set(rows.filter(row => row.date === date).flatMap(row => {
     const metric = row.mode === 'balance' ? 'balance' : 'neck';
-    return row.recordIds.filter(id => !available.has(`${sessionId(id)}:${metric}`));
+    return row.recordIds.filter(id => !covered.has(`${sessionId(id)}:${metric}`));
   }));
-  const details: RecordDetail[] = [];
-  const queue = [...ids];
-  for (let start = 0; start < queue.length; start += 8) {
-    const batch = await Promise.all(queue.slice(start, start + 8).map(id => recordValue(api.detail(owner, id))));
-    signal?.throwIfAborted();
-    details.push(...batch);
-  }
-  return postureDay(device.value, details, from, to);
+  const records = await Promise.all([...ids].map(id => recordValue(api.detail(id))));
+  return postureDay(timelines, records, from, to);
 }

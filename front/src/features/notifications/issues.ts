@@ -6,7 +6,7 @@ export function systemIssue(key: string, id: string, code: IssueCode | null, act
   if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') window.dispatchEvent(new CustomEvent<IssueEvent>(SYSTEM_ISSUE_EVENT, { detail: { key, id, code, active } }));
 }
 type Incident = { key: string; id: string; code: IssueCode; at: number; sent: boolean; attempts: number; retryAt: number; active: boolean };
-const priority: Record<IssueCode, number> = { auth: 0, storage: 1, 'upper-analysis': 2, 'keyboard-analysis': 2, 'keyboard-area': 3, 'eye-analysis': 3, tracking: 4 };
+const priority: Record<IssueCode, number> = { storage: 0, 'upper-analysis': 1, 'keyboard-analysis': 1, 'keyboard-area': 2, 'eye-analysis': 2, tracking: 3 };
 export function createIssueQueue() {
   const incidents = new Map<string, Incident>();
   return {
@@ -17,7 +17,7 @@ export function createIssueQueue() {
       incidents.set(event.key, { ...event, active: event.active !== false, code: event.code, at: now, sent: false, attempts: 0, retryAt: 0 });
     },
     refresh(key: string, now: number) { const incident = incidents.get(key); if (incident) incident.at = now; },
-    clear(preserveAuth = false) { for (const [key, value] of incidents) if (!preserveAuth || value.code !== 'auth') incidents.delete(key); },
+    clear() { incidents.clear(); },
     next(now: number) {
       return [...incidents.values()].filter(v => v.active && !v.sent && v.at + 60_000 > now && v.retryAt <= now && v.attempts < 3).sort((a, b) => priority[a.code] - priority[b.code])[0] ?? null;
     },

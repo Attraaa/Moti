@@ -1,10 +1,6 @@
 import type { ReactNode } from 'react';
-import { Minus, Plus, X } from 'lucide-react';
-import ModalFrame from '../../components/dialog/ModalFrame';
+import { Minus, Plus } from 'lucide-react';
 
-export const INPUT = 'ui-input';
-export const BUTTON = 'ui-btn is-lg';
-export const BUTTON_STRONG = 'ui-btn is-lg is-primary';
 export const BUTTON_DANGER = 'ui-btn is-lg is-danger';
 // Written out in full: Tailwind only generates classes it can read as plain text.
 const RANGE = 'block h-2 w-full cursor-pointer appearance-none rounded-full'
@@ -31,34 +27,6 @@ export function SettingRow({ title, detail, children }: { title: string; detail?
         {detail && <p className="text-xs text-muted">{detail}</p>}
       </div>
       <div className="flex flex-wrap items-center justify-end gap-2">{children}</div>
-    </div>
-  );
-}
-
-/**
- * A form window over 환경설정 (or any page), in the same frame as the app dialog. Escape or the close button cancels.
- * It sits below the dialog layer, so close it before showing a notice.
- */
-export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
-  return (
-    <ModalFrame aria-label={title} onDismiss={onClose}>
-      <header className="modal-head">
-        <h2>{title}</h2>
-        <button type="button" onClick={onClose} aria-label="닫기" className="ui-btn is-ghost is-icon"><X size={18} /></button>
-      </header>
-      <div className="modal-body space-y-4 pb-5">{children}</div>
-    </ModalFrame>
-  );
-}
-
-/** A small caption above its control. Pass `htmlFor` when the control is a single input. */
-export function Field({ label, htmlFor, children }: { label: string; htmlFor?: string; children: ReactNode }) {
-  return (
-    <div className="space-y-1.5">
-      {htmlFor
-        ? <label htmlFor={htmlFor} className="block text-[13px] font-bold text-heading">{label}</label>
-        : <p className="text-[13px] font-bold text-heading">{label}</p>}
-      {children}
     </div>
   );
 }

@@ -5,7 +5,7 @@ import { neckDeviation, turtleScorePolicy } from '../src/features/posture/modes/
 import { balanceDeviation, balanceScore, balanceScorePolicy } from '../src/features/posture/modes/balance.ts';
 import { breakNeckClock, startNeckClock, tickNeckClock } from '../src/features/posture/e19/flow.ts';
 import { CaptureRecorder } from '../../database/recorder.ts';
-import { MemoryRecords } from './fixtures/memory-records.mjs';
+import { RecordRepository } from '../../database/sqlite/repository.ts';
 import { sampleBatch } from './fixtures/record-batch.mjs';
 
 // Feed the real clock/evaluation reducers the way PostureMonitor does (measured scores); no reimplemented formula.
@@ -26,8 +26,8 @@ test('capture storage conserves real evaluation totals across missing, duplicate
     capture.sample(at, evaluation);
   }
   capture.finish(8500);
-  const db = new MemoryRecords(); db.write(capture.batch(0));
-  const { record } = db.detail('demo', 'one');
+  const db = new RecordRepository(':memory:'); db.write(capture.batch(0));
+  const { record } = db.detail('one');
   for (const field of ['validMs', 'scoreTimeSum', 'deviationMs', 'deviationEpisodeCount', 'longestContinuousMs']) {
     assert.ok(Math.abs(record[field] - evaluation[field]) < 0.001, field + ': ' + record[field] + ' != ' + evaluation[field]);
   }
@@ -37,7 +37,6 @@ test('capture storage conserves real evaluation totals across missing, duplicate
 // Verify both real scoring streams are stored independently without mixing old policies.
 test('upper-body paired scores persist independently and preserve earlier policy records', async () => {
   const { localDateKey } = await import('../../database/contracts.ts');
-  const { summarizeStatistics } = await import('../../database/aggregation.ts');
   const policies = [turtleScorePolicy, balanceScorePolicy];
   const captures = policies.map(policy => new CaptureRecorder({ ...sampleBatch().record, id: `pair:${policy.mode}`,
     mode: policy.mode, scorePolicyVersion: policy.version, habitPolicyVersion: createEvaluation(policy).habitPolicyVersion }, 3000));
@@ -51,10 +50,10 @@ test('upper-body paired scores persist independently and preserve earlier policy
       { score: scores(at)[index], deviation: deviations[index](scores(at)[index]) }));
     captures.forEach((capture, index) => capture.sample(at, evaluations[index]));
   }
-  const db = new MemoryRecords();
+  const db = new RecordRepository(':memory:');
   db.write(sampleBatch());
   for (const capture of captures) { capture.finish(16000); db.write(capture.batch(0)); }
-  const records = captures.map(capture => db.detail('demo', capture.record.id).record);
+  const records = captures.map(capture => db.detail(capture.record.id).record);
   records.forEach((record, index) => {
     assert.ok(Math.abs(record.scoreTimeSum - evaluations[index].scoreTimeSum) < 0.001);
     assert.ok(Math.abs(record.validMs - evaluations[index].validMs) < 0.001);
@@ -62,8 +61,8 @@ test('upper-body paired scores persist independently and preserve earlier policy
   });
   assert.equal(records[0].startedAt, records[1].startedAt);
   assert.notEqual(records[0].scoreTimeSum, records[1].scoreTimeSum);
-  assert.equal(db.detail('demo', 'one').record.scorePolicyVersion, 'turtle-v1');
+  assert.equal(db.detail('one').record.scorePolicyVersion, 'turtle-v1');
   const date = localDateKey(records[0].startedAt, records[0].offsetMinutes);
-  const groups = summarizeStatistics(db.statistics({ owner: 'demo', from: date, to: date }));
+  const groups = db.statistics({ from: date, to: date });
   for (const policy of policies) assert.ok(groups.some(group => group.mode === policy.mode && group.scorePolicyVersion === policy.version));
 });

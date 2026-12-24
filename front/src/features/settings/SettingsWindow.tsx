@@ -1,19 +1,16 @@
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Navigate } from 'react-router-dom';
-import { Bell, Check, Database, KeyRound, Keyboard, Palette, PersonStanding, Trash2, User, X } from 'lucide-react';
+import { Bell, Check, Database, Keyboard, Palette, PersonStanding, Trash2, X } from 'lucide-react';
 import ModalFrame from '../../components/dialog/ModalFrame';
 import { useDialog } from '../../components/dialog/useDialog';
-import { clearStatistics, getCurrentUser, updateCurrentUser } from '../../utils/authStore';
-import { isCurrentSession, readSession } from '../../utils/apiClient';
 import { readPreference, writePreference } from '../../utils/localPreferences';
-import { useSubmission } from '../../hooks/useSubmission';
 import KeyboardSettings from '../keyboard/KeyboardSettings';
 import { NOTIFICATION_SETTING_KEYS, NOTIFICATION_SETTINGS_CHANGED, readNotificationPreferences } from '../notifications/preferences';
 import { ALERT_SCORE, ALERT_SECONDS } from '../notifications/activityPolicy';
 import { notificationDeliveryMessage, subscribeNotificationDelivery } from '../notifications/delivery';
-import AccountSecurity from './AccountSecurity';
 import { BASE_CVA } from '../posture/modes/turtle';
-import { BUTTON, BUTTON_DANGER, Field, INPUT, Segmented, SettingRow, SettingsGroup, Slider, Stepper, Switch } from './parts';
+import { deleteAllRecords } from '../records/deletion';
+import { BUTTON_DANGER, Segmented, SettingRow, SettingsGroup, Slider, Stepper, Switch } from './parts';
 import { BASE_CVA_CHANGED, readBaseCva } from './preferences';
 import { SettingsWindowContext, useOpenSettings, type SettingsSection } from './settingsWindowContext';
 import './settingsWindow.css';
@@ -26,8 +23,6 @@ const THEMES: Record<Theme, { name: string; page: string; line: string; ink: str
 };
 const SOUNDS = [{ id: 'soft', name: '끄기' }, { id: 'normal', name: '켜기' }];
 const SECTIONS: { id: SettingsSection; name: string; icon: ReactNode }[] = [
-  { id: 'account', name: '계정', icon: <User size={16} /> },
-  { id: 'security', name: '비밀번호 · 이메일', icon: <KeyRound size={16} /> },
   { id: 'theme', name: '화면 테마', icon: <Palette size={16} /> },
   { id: 'alerts', name: '알림', icon: <Bell size={16} /> },
   { id: 'posture', name: '상체 측정', icon: <PersonStanding size={16} /> },
@@ -86,15 +81,11 @@ function ThemeTile({ theme, selected, onSelect }: { theme: Theme; selected: bool
 export function SettingsWindow({ section, onSection, onClose }: { section: SettingsSection; onSection: (section: SettingsSection) => void; onClose: () => void }) {
   const titleId = useId();
   const { notify, confirm } = useDialog();
-  const { busy: savingAccount, run: saveAccount } = useSubmission();
   const [clearing, setClearing] = useState(false);
-  const currentUser = getCurrentUser();
   const [notificationsEnabled, setNotificationsEnabled] = useState(() => readNotificationPreferences().enabled);
   const deliveryStatus = useSyncExternalStore(subscribeNotificationDelivery, notificationDeliveryMessage, notificationDeliveryMessage);
   const [darkMode, setDarkMode] = useState(() => readPreference('postureAI.theme') === 'dark');
   const [settingsError, setSettingsError] = useState('');
-  const [nickname, setNickname] = useState(currentUser?.nickname ?? '');
-  const [savedNickname, setSavedNickname] = useState(nickname);
   const [alertStrength, setAlertStrength] = useState(() => readNotificationPreferences().silent ? 'soft' : 'normal');
   const [scoreThreshold, setScoreThreshold] = useState(() => readNotificationPreferences().scoreThreshold);
   const [postureSeconds, setPostureSeconds] = useState(() => readNotificationPreferences().postureSeconds);
@@ -116,53 +107,24 @@ export function SettingsWindow({ section, onSection, onClose }: { section: Setti
     document.documentElement.classList.toggle('dark-theme', theme === 'dark');
   });
 
-  const handleAccountSave = async () => {
-    await saveAccount(async signal => {
-      const result = await updateCurrentUser(nickname, signal);
-      if (signal.aborted) return;
-      if (result.ok) setSavedNickname(nickname.trim());
-      await notify({ title: result.ok ? '변경 완료' : '변경 실패', message: result.message, tone: result.ok ? 'success' : 'warning' });
-    });
-  };
-
   const handleClearStatistics = async () => {
     if (clearing) return;
-    const session = readSession();
-    if (!session) return;
     setClearing(true);
     try {
       const confirmed = await confirm({
         title: '데이터 삭제',
-        message: `${session.user.username} 계정의 통계와 학습이력을 삭제할까요? 삭제한 기록은 복구할 수 없어요.\n삭제되면 진행 중인 상체·안구와 키보드 측정이 종료돼요.`,
+        message: '저장된 통계와 학습이력을 모두 삭제할까요? 삭제한 기록은 복구할 수 없어요.\n삭제되면 진행 중인 상체·안구와 키보드 측정이 종료돼요.',
         tone: 'danger', confirmLabel: '삭제하기', cancelLabel: '유지하기',
       });
-      if (!confirmed || !isCurrentSession(session)) return;
-      await clearStatistics(session);
-      if (isCurrentSession(session)) await notify({ title: '삭제 완료', message: '현재 계정의 통계와 학습이력을 삭제했습니다.', tone: 'success' });
+      if (!confirmed) return;
+      await deleteAllRecords();
+      await notify({ title: '삭제 완료', message: '통계와 학습이력을 모두 삭제했습니다.', tone: 'success' });
     } catch (error) {
-      if (isCurrentSession(session)) await notify({ title: '삭제 결과', message: error instanceof Error ? error.message : '기록 삭제에 실패했습니다.', tone: 'warning' });
+      await notify({ title: '삭제 결과', message: error instanceof Error ? error.message : '기록 삭제에 실패했습니다.', tone: 'warning' });
     } finally { setClearing(false); }
   };
 
   const content: Record<SettingsSection, ReactNode> = {
-    account: <SettingsGroup>
-      <div className="flex items-center gap-3">
-        <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary-soft-strong text-lg font-extrabold text-primary-soft-text">
-          {(savedNickname || currentUser?.username || '?').charAt(0).toUpperCase()}
-        </span>
-        <div className="min-w-0">
-          <p className="truncate text-lg font-extrabold leading-tight text-heading">{savedNickname || '닉네임 없음'}</p>
-          <p className="truncate text-sm text-muted">{`아이디 ${currentUser?.username ?? '—'}`}</p>
-        </div>
-      </div>
-      <Field label="닉네임" htmlFor="settings-nickname">
-        <div className="flex max-w-md gap-2">
-          <input id="settings-nickname" type="text" value={nickname} onChange={event => setNickname(event.target.value)} className={INPUT} />
-          <button type="button" disabled={savingAccount} onClick={handleAccountSave} className={BUTTON}>닉네임 변경</button>
-        </div>
-      </Field>
-    </SettingsGroup>,
-    security: <AccountSecurity />,
     theme: <SettingsGroup>
       <div role="group" aria-label="테마" className="grid grid-cols-2 gap-3 sm:flex">
         <ThemeTile theme="light" selected={!darkMode} onSelect={handleTheme} />
@@ -201,11 +163,11 @@ export function SettingsWindow({ section, onSection, onClose }: { section: Setti
       <dl className="space-y-2 text-sm">
         <div className="flex gap-3">
           <dt className="w-14 shrink-0 font-bold text-heading">지워져요</dt>
-          <dd className="text-muted">현재 계정으로 서버에 저장된 상체·키보드·안구 통계와 학습이력</dd>
+          <dd className="text-muted">이 PC에 저장된 상체·키보드·안구 통계와 학습이력</dd>
         </div>
         <div className="flex gap-3">
           <dt className="w-14 shrink-0 font-bold text-heading">남아요</dt>
-          <dd className="text-muted">계정과 이 기기의 설정</dd>
+          <dd className="text-muted">환경설정과 승인 앱 목록</dd>
         </div>
       </dl>
       <div>
@@ -244,7 +206,7 @@ export function SettingsWindow({ section, onSection, onClose }: { section: Setti
 export default function SettingsWindowProvider({ children }: { children: ReactNode }) {
   const [section, setSection] = useState<SettingsSection | null>(null);
   // The window opens again on the group seen last.
-  const last = useRef<SettingsSection>('account');
+  const last = useRef<SettingsSection>('theme');
   const open = useCallback((next?: SettingsSection) => {
     last.current = next ?? last.current;
     setSection(last.current);

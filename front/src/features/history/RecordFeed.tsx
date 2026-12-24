@@ -10,7 +10,7 @@ import { MODE_NAME } from './labels';
 function liveHere(entry: HistoryEntry) {
   if (!entry.running) return false;
   const records = entry.source.mode === 'upper' ? [...entry.source.records, ...(entry.source.eye ? [entry.source.eye] : [])] : [entry.source.stored.record];
-  return records.some(record => record.status === 'running' && isRecordingHere(record.owner, record.id));
+  return records.some(record => record.status === 'running' && isRecordingHere(record.id));
 }
 
 /**

@@ -170,8 +170,6 @@ export function dayEntries(history: HistoryRecord[], keyboard: KeyboardStored[],
   const entries: TimelineEntry[] = [];
   const upper = new Map<string, { records: PostureRecord[]; eye: EyeRecord | null }>();
   for (const record of history) {
-    // Mixed history also carries compact keyboard entries; keyboard rows come once from `keyboard`.
-    if (record.mode === 'keyboard') continue;
     const key = upperKey(record);
     const group = upper.get(key) ?? { records: [], eye: null };
     if (record.mode === 'eye') group.eye = record;

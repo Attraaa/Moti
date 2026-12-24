@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
-import { MemoryRecords, memoryServer, loggedIn } from './fixtures/memory-records.mjs';
+import { recordStore } from './fixtures/record-store.mjs';
 
 const compiled = await build({ stdin: { contents: "export * from './src/features/records/recording.ts'; export { beginEyeRecording } from './src/features/eye/recording.ts'; export { beginKeyboardRecording } from './src/features/keyboard/recording.ts'; export * from './src/features/records/refresh.ts';", resolveDir: process.cwd() },
   bundle: true, platform: 'node', format: 'esm', write: false, logLevel: 'error' });
@@ -11,9 +11,9 @@ const settle = () => new Promise(resolve => setTimeout(resolve, 400));
 const press = id => ({ id, code: 'KeyA', context: 'plain', evaluation: { observed: 'left:ring', verdict: 'nearby', reason: 'neighboring-finger' } });
 
 test('open record screens reload once after a finished measurement is saved, never for running batches', async t => {
-  const db = new MemoryRecords(), server = memoryServer(db, '7'), originalFetch = globalThis.fetch;
-  globalThis.fetch = server.fetch; globalThis.localStorage = loggedIn('7'); globalThis.window = { dispatchEvent: () => true };
-  t.after(() => { globalThis.fetch = originalFetch; delete globalThis.window; delete globalThis.localStorage; });
+  const store = recordStore();
+  globalThis.window = { dispatchEvent: () => true, motiRecords: store.api };
+  t.after(() => { delete globalThis.window; });
   let reloads = 0;
   t.after(service.subscribeRecordsChanged(() => { reloads += 1; }));
 
@@ -36,9 +36,9 @@ test('open record screens reload once after a finished measurement is saved, nev
 
   // A failed last save reloads nothing until a retry finally stores it.
   const keys = service.beginKeyboardRecording(); keys.press(press(1));
-  server.fail('/api/records/keyboard', 'offline');
+  store.fail('writeKeyboard', 'disk full');
   keys.finish();
-  await assert.rejects(service.retryRecordings(), /offline/); await settle();
+  await assert.rejects(service.retryRecordings(), /disk full/); await settle();
   assert.equal(reloads, 1);
   await service.retryRecordings(); await settle();
   assert.equal(reloads, 2);

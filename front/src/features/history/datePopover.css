@@ -1,4 +1,4 @@
-/* The small month calendar that opens from a date button (통계's day, AI 총평's range), 2026-12-01. */
+/* The small month calendar that opens from a date button (통계's day, 총평's range), 2026-12-01. */
 .date-popover { position: absolute; z-index: 40; display: flex; width: 292px; max-width: calc(100vw - 24px); flex-direction: column; gap: 6px; padding: 10px; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-surface); box-shadow: 0 14px 34px rgb(0 0 0 / .2); }
 .dark-theme .date-popover { box-shadow: 0 14px 34px rgb(0 0 0 / .5); }
 .date-popover > header { display: flex; align-items: center; justify-content: space-between; gap: 6px; }

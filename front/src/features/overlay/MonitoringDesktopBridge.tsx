@@ -3,7 +3,7 @@ import { useMonitoring } from '../session/monitoringContext';
 import { useEndMeasurement } from '../session/measurementEndContext';
 import { commandAllowed } from './contract';
 import { overlaySnapshot } from './snapshot';
-import { recordingFailedForCurrentOwner } from '../records/recording';
+import { recordingFailed } from '../records/recording';
 import { readNotificationPreferences } from '../notifications/preferences';
 
 /**
@@ -21,7 +21,7 @@ export default function MonitoringDesktopBridge() {
     // The alert scores are read each time, so a change in the settings shows on the next update.
     const settings = readNotificationPreferences();
     window.motiDesktop?.publish(overlaySnapshot(current.current, owner, ++sequence.current, document.documentElement.classList.contains('dark-theme') ? 'dark' : 'light',
-      recordingFailedForCurrentOwner(), { posture: settings.scoreThreshold, keyboard: settings.keyboardThreshold }));
+      recordingFailed(), { posture: settings.scoreThreshold, keyboard: settings.keyboardThreshold }));
   }, [owner]);
   useEffect(() => {
     const bridge = window.motiDesktop;

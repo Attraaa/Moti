@@ -450,7 +450,7 @@ export default function KeyboardMonitor({ isRunning, paused = false, deviceId, r
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center text-slate-300">
           <CameraOff size={32} />
           <p>시작하면 카메라와 로컬 키보드 분석기를 연결합니다.</p>
-          <p className="text-sm">입력 내용은 저장하거나 외부 서버로 보내지 않습니다.</p>
+          <p className="text-sm">입력 내용은 저장하지 않습니다.</p>
         </div>
       )}
       {isRunning && view.phase !== 'ready' && !error && (

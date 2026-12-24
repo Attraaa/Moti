@@ -8,7 +8,7 @@ import { ANSI_QWERTY_TOUCH_POLICY_V1 } from '../src/features/keyboard/fingerPoli
 function batch() {
   const startedAt = Date.parse('2026-10-01T00:00:00Z');
   return { schemaVersion: 1, generation: 0, sequence: 0,
-    record: { id: 'keyboard-one', owner: 'demo', startedAt, updatedAt: startedAt + 1000, offsetMinutes: -540,
+    record: { id: 'keyboard-one', startedAt, updatedAt: startedAt + 1000, offsetMinutes: -540,
       status: 'running', policyVersion: 'ansi-qwerty-touch:2.0.0', recognitionVersion: 'hands-label-distance-v2', nearbyCredit: 70, total: 10 },
     counts: [{ date: '2026-10-01', code: 'KeyA', context: 'plain', finger: 'left:pinky', verdict: 'preferred', reason: 'preferred-finger', count: 8 },
       { date: '2026-10-01', code: 'KeyA', context: 'plain', finger: 'left:ring', verdict: 'nearby', reason: 'neighboring-finger', count: 2 }] };

@@ -1,8 +1,8 @@
 import { ipcRenderer, contextBridge } from 'electron'
+import { RECORD_COMMANDS } from '../../database/contracts'
 import type { PostureTimelineBatch } from '../src/features/records/postureTimelineContract'
 import type { SystemNotificationRequest } from '../src/features/notifications/contract'
 import type { OverlayCommand, OverlayResult, OverlaySnapshot, OverlayView } from '../src/features/overlay/contract'
-import type { DesktopApi } from '../src/utils/desktopApiContract'
 
 if (process.argv.includes('--moti-overlay')) {
   contextBridge.exposeInMainWorld('motiOverlay', {
@@ -15,14 +15,6 @@ if (process.argv.includes('--moti-overlay')) {
     },
   })
 } else {
-const api: DesktopApi = {
-  initialize: legacy => ipcRenderer.invoke('moti-api:initialize', legacy),
-  request: call => ipcRenderer.invoke('moti-api:request', call),
-  cancel: id => ipcRenderer.send('moti-api:cancel', id),
-  logout: revision => ipcRenderer.invoke('moti-api:logout', revision),
-}
-contextBridge.exposeInMainWorld('motiApi', api)
-
 contextBridge.exposeInMainWorld('motiDesktop', {
   publish: (snapshot: OverlaySnapshot | null) => ipcRenderer.send('desktop:publish', snapshot),
   open: () => ipcRenderer.invoke('desktop:open'),
@@ -77,12 +69,12 @@ contextBridge.exposeInMainWorld('motiKeyboard', {
   },
 })
 
-// Records are stored on the API server; main only asks the renderer to flush them before closing.
+// Records live in files of the main process, which also asks the page to save the last ones before the window closes.
 contextBridge.exposeInMainWorld('motiRecords', {
+  ...Object.fromEntries(RECORD_COMMANDS.map(command => [command, (input?: unknown) => ipcRenderer.invoke(`records:${command}`, input)])),
   writePostureTimeline: (batch: PostureTimelineBatch) => ipcRenderer.invoke('records:posture-timeline-write', batch),
-  readPostureSummaries: (owner: string, from: number, to: number) => ipcRenderer.invoke('records:posture-timelines-read', owner, from, to),
-  readPostureDay: (owner: string, from: number, to: number) => ipcRenderer.invoke('records:posture-timelines-day', owner, from, to),
-  clearPostureTimelines: (owner: string) => ipcRenderer.invoke('records:posture-timelines-clear', owner),
+  readPostureDay: (from: number, to: number) => ipcRenderer.invoke('records:posture-timelines-day', from, to),
+  clearPostureTimelines: () => ipcRenderer.invoke('records:posture-timelines-clear'),
   onClosing: (listener: () => Promise<boolean>) => {
     const handle = () => { void listener().then(ok => ipcRenderer.send('records:close-ready', ok)).catch(() => ipcRenderer.send('records:close-ready', false)) }
     ipcRenderer.on('records:closing', handle)

@@ -8,19 +8,19 @@ import { upperMinutes, upperTotals } from '../src/features/history/detail.ts';
 const TODAY = '2026-10-07';  // 수요일
 const KST = -540;
 const at = iso => Date.parse(iso);
-const posture = (over = {}) => ({ id: 's1:turtle', owner: '7', mode: 'turtle',
+const posture = (over = {}) => ({ id: 's1:turtle', mode: 'turtle',
   startedAt: at('2026-10-02T01:05:00Z'), updatedAt: at('2026-10-02T01:23:00Z'), offsetMinutes: KST,
   scorePolicyVersion: CURRENT_POLICIES.turtle, habitPolicyVersion: CURRENT_POLICIES.habit,
   longestContinuousMs: 0, status: 'finished',
   runMs: 18 * 60_000, validMs: 18 * 60_000, scoreTimeSum: 18 * 60_000 * 70, deviationMs: 0, deviationEpisodeCount: 1, ...over });
 const balance = (over = {}) => posture({ id: 's1:balance', mode: 'balance', scorePolicyVersion: CURRENT_POLICIES.balance,
   scoreTimeSum: 18 * 60_000 * 86, ...over });
-const eye = (over = {}) => ({ id: 'e1', owner: '7', mode: 'eye',
+const eye = (over = {}) => ({ id: 'e1', mode: 'eye',
   startedAt: at('2026-10-02T04:00:00Z'), updatedAt: at('2026-10-02T04:10:00Z'), offsetMinutes: KST,
   policyVersion: CURRENT_POLICIES.eye, status: 'finished',
   runMs: 10 * 60_000, validMs: 10 * 60_000, blinks: 140, breaks: 0, nearReminders: 0, openReminders: 0, ...over });
 const keyboard = (over = {}) => ({
-  record: { id: 'k1', owner: '7', startedAt: at('2026-10-02T02:00:00Z'), updatedAt: at('2026-10-02T02:20:00Z'),
+  record: { id: 'k1', startedAt: at('2026-10-02T02:00:00Z'), updatedAt: at('2026-10-02T02:20:00Z'),
     offsetMinutes: KST, status: 'finished', policyVersion: CURRENT_POLICIES.keyboard,
     recognitionVersion: CURRENT_POLICIES.recognition, nearbyCredit: 70, total: 10, ...over },
   counts: [
@@ -84,13 +84,6 @@ test('a record still marked running that stopped saving over three minutes ago s
   assert.deepEqual(live.map(row => [row.mode, row.running, row.interrupted]), [['upper', true, false], ['keyboard', false, true], ['upper', false, true]]);
   const later = rows(at('2026-10-02T04:13:01Z'));
   assert.deepEqual(later.map(row => [row.running, row.interrupted]), [[false, true], [false, true], [false, true]]);
-});
-
-test('a keyboard entry in mixed history is not read as an upper record or shown twice', () => {
-  const stored = keyboard();
-  const mixed = { ...stored.record, mode: 'keyboard', summary: { score: 100, coverage: 80, valid: 8 } };
-  const rows = entriesByDate([mixed, posture()], [stored], ['2026-10-02']).get('2026-10-02');
-  assert.deepEqual(rows.map(row => [row.mode, row.id]), [['keyboard', 'k1'], ['upper', 's1']]);
 });
 
 test('legacy marks any score policy that differs from what the app writes today', () => {

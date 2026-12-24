@@ -1,6 +1,6 @@
-import { useState, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { BarChart2, CalendarDays, LogOut, PanelLeftClose, Pause, Play, Settings, Sparkles, Square } from 'lucide-react';
+import { BarChart2, CalendarDays, ClipboardList, PanelLeftClose, Pause, Play, Settings, Square } from 'lucide-react';
 import motiIconUrl from '../assets/moti-icon.svg';
 import { useMonitoring } from '../features/session/monitoringContext';
 import { useEndMeasurement } from '../features/session/measurementEndContext';
@@ -10,14 +10,11 @@ import { homeFocus, homePath, setHomeLayout, useHomeLayout } from '../features/d
 import { recordingDeletionPending, subscribeRecordingDeletion } from '../features/records/deletion';
 import { useOpenSettings } from '../features/settings/settingsWindowContext';
 import OverlayButton from '../features/overlay/OverlayButton';
-import { getCurrentUser, logoutAfterSaving } from '../utils/authStore';
-import { subscribeSession } from '../utils/apiClient';
-import { useDialog } from './dialog/useDialog';
 
 const RECORDS = [
   { name: '학습이력', path: '/history', icon: <CalendarDays size={18} /> },
   { name: '통계', path: '/statistics', icon: <BarChart2 size={18} /> },
-  { name: 'AI 총평', path: '/ai-review', icon: <Sparkles size={18} /> },
+  { name: '총평', path: '/review', icon: <ClipboardList size={18} /> },
 ];
 
 /**
@@ -63,40 +60,7 @@ function ModeItem({ mode }: { mode: MonitoringMode }) {
 /** `onHide` slides the sidebar out (AppFrame); its button sits in the top row, at the height of the window strip. */
 const Sidebar = ({ onHide }: { onHide?: () => void }) => {
   const { pathname } = useLocation();
-  const navigate = useNavigate();
-  const { confirm, notify } = useDialog();
-  const { upper, keyboard } = useMonitoring();
   const openSettings = useOpenSettings();
-  const nickname = useSyncExternalStore(subscribeSession, () => getCurrentUser()?.nickname || getCurrentUser()?.username || '');
-  const [leaving, setLeaving] = useState(false);
-  const measuring = upper.controls.isRunning || keyboard.controls.isRunning;
-  const running = [upper.controls.isRunning && '상체', keyboard.controls.isRunning && '키보드'].filter(Boolean);
-
-  const handleLogout = async () => {
-    if (leaving) return;
-    const confirmed = await confirm({
-      title: '로그아웃',
-      message: measuring ? '측정 중이에요. 측정을 멈추고 지금까지의 기록을 저장한 뒤 로그아웃할까요?' : '현재 계정에서 로그아웃하시겠습니까?',
-      tone: 'danger',
-      confirmLabel: '로그아웃',
-      cancelLabel: '취소',
-    });
-    if (!confirmed) return;
-    // The last batches are sent with the current login, so the session is cleared only after they are saved.
-    setLeaving(true);
-    try {
-      const left = await logoutAfterSaving(() => confirm({
-        title: '기록 저장 실패',
-        message: '마지막 측정 기록을 서버에 저장하지 못했어요. 로그아웃하면 저장하지 못한 기록은 사라져요. 그래도 로그아웃할까요?',
-        tone: 'danger',
-        confirmLabel: '그래도 로그아웃',
-        cancelLabel: '취소',
-      }));
-      if (left) navigate('/login');
-    } catch {
-      await notify({ title: '로그아웃 실패', message: '이 기기에서 로그인 정보를 지우지 못했어요. 저장 설정을 확인한 뒤 다시 시도해 주세요.', tone: 'warning' });
-    } finally { setLeaving(false); }
-  };
 
   return (
     <nav id="app-sidebar" aria-label="주 메뉴" className="app-sidebar" data-focus-region>
@@ -104,10 +68,6 @@ const Sidebar = ({ onHide }: { onHide?: () => void }) => {
         <img src={motiIconUrl} alt="" draggable={false} /><b>Moti</b>
         {onHide && <button id="sidebar-hide" type="button" className="sb-toggle" aria-expanded="true" aria-label="사이드바 닫기" title="사이드바 닫기"
           onClick={onHide}><PanelLeftClose size={17} /></button>}
-      </div>
-      <div className="sb-me">
-        <span aria-hidden="true" className="sb-avatar" data-live={measuring}>{(nickname || '?').charAt(0).toUpperCase()}</span>
-        <div className="sb-me-text"><b>{nickname || '사용자'}</b><small>{running.length ? `측정 중 · ${running.join('·')}` : '측정 없음'}</small></div>
       </div>
       <section className="sb-section" aria-labelledby="sb-measure"><h2 id="sb-measure">측정</h2>
         <ModeItem mode="upper_body" /><ModeItem mode="keyboard" />
@@ -121,11 +81,6 @@ const Sidebar = ({ onHide }: { onHide?: () => void }) => {
         <OverlayButton />
         <button type="button" className="sb-item" onClick={() => openSettings()}><Settings size={18} /><span>환경설정</span></button>
       </section>
-      <div className="sb-foot">
-        <button type="button" className="sb-item is-out" disabled={leaving} onClick={() => { void handleLogout(); }}>
-          <LogOut size={18} /><span>{leaving ? '기록 저장 중…' : '로그아웃'}</span>
-        </button>
-      </div>
     </nav>
   );
 };

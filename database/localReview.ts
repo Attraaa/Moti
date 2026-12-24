@@ -1,4 +1,4 @@
-/** Only these aggregate values leave the device when a review is requested. */
+/** The day's aggregate values that the review text is written from. */
 export interface ObservedBand { fromPoints: number; toPoints: number; percentOfValidTime: number }
 
 export interface ScorePeriod { mean: number; validMinutes: number }

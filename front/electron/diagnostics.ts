@@ -50,7 +50,7 @@ export function summarizeMetrics(metrics: readonly Metric[]) {
 
 const number = (value: unknown) => typeof value === 'number' && Number.isFinite(value) ? Math.round(value * 10) / 10 : null;
 const record = (value: unknown) => (value && typeof value === 'object' ? value : {}) as Record<string, unknown>;
-const ROUTES = new Set(['/', '/login', '/register', '/find-id', '/find-password', '/dashboard', '/statistics', '/history', '/ai-review', '/settings']);
+const ROUTES = new Set(['/', '/dashboard', '/statistics', '/history', '/review', '/settings']);
 const PHASES = new Set(['idle', 'starting', 'mapping', 'ready', 'error', 'calibrating', 'observing', 'unavailable']);
 const known = (value: unknown, options: Set<string>) => typeof value === 'string' && options.has(value) ? value : null;
 const mode = (value: unknown) => {

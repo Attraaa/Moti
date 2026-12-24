@@ -2,7 +2,7 @@ import { LIVE_SCORE_WINDOW } from '../keyboard/liveScore.ts';
 import { eyePolicy } from '../eye/eyePolicy.ts';
 
 export interface PostureAlertPart { part: 'neck' | 'balance'; score: number }
-export type IssueCode = 'upper-analysis' | 'keyboard-analysis' | 'keyboard-area' | 'eye-analysis' | 'tracking' | 'storage' | 'auth';
+export type IssueCode = 'upper-analysis' | 'keyboard-analysis' | 'keyboard-area' | 'eye-analysis' | 'tracking' | 'storage';
 export type SystemNotificationRequest = { kind: 'posture'; silent: boolean; parts: PostureAlertPart[] }
   | { kind: 'keyboard'; silent: boolean; score: number }
   | { kind: 'blink'; silent: boolean }
@@ -15,8 +15,7 @@ const issues: Record<IssueCode, { title: string; body: string; target: string }>
   'keyboard-area': { title: 'Moti · 키보드 영역을 맞춰 주세요', body: '키보드를 자동으로 찾지 못해 직접 맞추기로 바꿨어요. 카메라 설정에서 영역을 맞추면 판정을 시작해요.', target: '/dashboard?mode=keyboard' },
   'eye-analysis': { title: 'Moti · 깜빡임 분석을 확인해 주세요', body: '깜빡임을 관찰하지 못하고 있습니다. 상체 화면에서 연결 상태를 확인해 주세요.', target: '/dashboard?mode=upper_body' },
   tracking: { title: 'Moti · 상체가 보이지 않습니다', body: '얼굴과 양쪽 어깨가 카메라에 보이는지 확인해 주세요.', target: '/dashboard?mode=upper_body' },
-  storage: { title: 'Moti · 기록 저장을 확인해 주세요', body: '기록을 서버에 저장하지 못했습니다. 앱을 닫기 전에 저장을 재시도해 주세요.', target: '/dashboard' },
-  auth: { title: 'Moti · 다시 로그인해 주세요', body: '로그인이 만료되어 요청을 처리하지 못했습니다. 로그인 상태를 확인해 주세요.', target: '/login' },
+  storage: { title: 'Moti · 기록 저장을 확인해 주세요', body: '기록을 이 PC에 저장하지 못했습니다. 앱을 닫기 전에 저장을 재시도해 주세요.', target: '/dashboard' },
 };
 export function notificationTarget(input: SystemNotificationRequest) {
   return input.kind === 'issue' ? issues[input.code].target : input.kind === 'keyboard' ? '/dashboard?mode=keyboard'

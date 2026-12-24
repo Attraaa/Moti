@@ -1,12 +1,8 @@
 import { useEffect } from 'react';
 import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
-import Login from './pages/Login';
-import Register from './pages/Register';
-import FindId from './pages/FindId';
-import FindPassword from './pages/FindPassword';
 import Dashboard from './pages/Dashboard';
 import Statistics from './pages/Statistics';
-import AiReview from './pages/AiReview';
+import Review from './pages/Review';
 import AppLayout from './components/layout/AppLayout';
 import LearningHistory from './pages/LearningHistory';
 import { DialogProvider } from './components/AppDialog';
@@ -38,18 +34,12 @@ function App() {
         <DialogProvider>
           <SystemNotifications />
           <Routes>
-            <Route path="/" element={<Navigate to="/login" replace />} />
-            <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
-            <Route path="/find-id" element={<FindId />} />
-            <Route path="/find-password" element={<FindPassword />} />
-            {/* The monitoring detail screen was removed on 2026-11-21; old links open the home cards. */}
-            <Route path="/learn/*" element={<Navigate to="/dashboard" replace />} />
+            <Route path="/" element={<Navigate to="/dashboard" replace />} />
             <Route element={<AppLayout />}>
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/statistics" element={<Statistics />} />
               <Route path="/history" element={<LearningHistory />} />
-              <Route path="/ai-review" element={<AiReview />} />
+              <Route path="/review" element={<Review />} />
               {/* 환경설정 is a window over the current page since 2026-12-01; the old address opens it over home. */}
               <Route path="/settings" element={<SettingsRoute />} />
             </Route>

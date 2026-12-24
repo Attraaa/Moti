@@ -160,103 +160,73 @@ try {
   };
   await send('Page.addScriptToEvaluateOnNewDocument', { source: `
     window.captionCalls = [];
-    window.fixture = { requests: [], failures: [], reviews: {}, reviewBodies: {}, generation: 0, deleteCount: 0 };
+    window.fixture = { requests: [], failures: [], generation: 0, deleteCount: 0 };
     window.motiWindow = { setTheme: async (...input) => { window.captionCalls.push(input); } };
     Object.defineProperty(navigator.mediaDevices, 'getUserMedia', { configurable: true, value: () => new Promise(() => {}) });
     window.motiKeyboard = { start: () => new Promise(() => {}), stop: async () => {}, onHalt: () => () => {}, settings: async () => ({ apps: [] }) };
-    const normalFetch = window.fetch;
     const date = new Date().toLocaleDateString('sv-SE');
     const prior = new Date(date + 'T12:00:00');
     prior.setDate(prior.getDate() - 2);
     window.fixture.reviewDates = { today: date, prior: prior.toLocaleDateString('sv-SE') };
-    const login = { token: 'local-fixture', user: { id: '7', nickname: 'Moti', username: 'moti' } };
-    if (location.hash === '#/login') localStorage.removeItem('moti.session');
-    else localStorage.setItem('moti.session', JSON.stringify(login));
     const camera = 'camera:00000000-0000-4000-8000-000000000001';
     const postureId = mode => camera + ':segment:' + mode;
     const posture = (mode, hour, score) => ({ date, hour: String(hour), mode, scorePolicyVersion: mode + '-fixture', habitPolicyVersion: 'fixture',
       runMs: 60_000, validMs: 60_000, scoreTimeSum: score * 60_000, deviationMs: 0, deviationEpisodeCount: 0, sessionCount: 1, recordIds: [postureId(mode)], longestContinuousMs: 0 });
     const start = new Date(date + 'T09:15:00').getTime();
-    const postureRecord = (mode, score) => ({ ...posture(mode, 9, score), id: postureId(mode), owner: '7',
+    const postureRecord = (mode, score) => ({ ...posture(mode, 9, score), id: postureId(mode),
       startedAt: start, updatedAt: start + 300_000, runMs: 300_000, offsetMinutes: new Date(start).getTimezoneOffset(), status: 'finished' });
     const record = postureRecord('turtle', 82), balance = postureRecord('balance', 91);
     const eyeRow = { date, hour: '9', policyVersion: 'eye-local', sessionCount: 1, runMs: 60_000, validMs: 60_000, blinks: 16, breaks: 0, nearReminders: 0, openReminders: 0 };
-    const eyeRecord = { ...eyeRow, id: camera + ':eye', owner: '7', mode: 'eye', startedAt: start,
+    const eyeRecord = { ...eyeRow, id: camera + ':eye', mode: 'eye', startedAt: start,
       updatedAt: start + 300_000, runMs: 300_000, offsetMinutes: record.offsetMinutes, status: 'running' };
     const observed = [0, 1, 3, 4];
-    const keyRecord = { id: 'key-local', owner: '7', startedAt: start + 360_000, updatedAt: start + 480_000, offsetMinutes: record.offsetMinutes, status: 'finished',
+    const keyRecord = { id: 'key-local', startedAt: start + 360_000, updatedAt: start + 480_000, offsetMinutes: record.offsetMinutes, status: 'finished',
       policyVersion: 'ansi-qwerty-touch:2.0.0', recognitionVersion: 'hands-camera-manual-v3', nearbyCredit: 70, total: 33 };
     const keyboard = { record: keyRecord, counts: [{ date, code: 'KeyF', context: 'plain', finger: 'left:index', verdict: 'preferred', reason: 'preferred-finger', count: 33 }] };
-    window.fetch = (input, options) => {
-      const { pathname: path, search } = new URL(typeof input === 'string' ? input : input.url, location.href);
-      if (!path.startsWith('/api/')) return normalFetch(input, options);
-      const method = options?.method ?? 'GET';
-      const call = method + ' ' + path;
-      window.fixture.requests.push(call);
-      if (window.fixture.failures.includes(call)) return Promise.resolve(Response.json({ message: '이 시험의 요청이 실패했습니다.' }, { status: 503 }));
-      if (method === 'DELETE' && path === '/api/records') {
-        window.fixture.deleteCount++;
-        return Promise.resolve(Response.json({ generation: ++window.fixture.generation }));
-      }
-      if (path === '/api/ai/review') {
-        const review = JSON.parse(options.body);
-        const key = review.date ?? review.from + ':' + review.to;
-        window.fixture.reviewBodies[key] = review;
-        return new Promise(resolve => { window.fixture.reviews[key] = resolve; });
-      }
-      if (path === '/api/hospitals') {
-        const data = JSON.parse(options.body);
-        const label = data.query ?? '현재 위치';
-        if (label === '실패 주소') return Promise.resolve(Response.json({ message: '검색에 실패했어요' }, { status: 503 }));
-        return Promise.resolve(Response.json({ center: { label, lat: 37.57, lng: 126.98 }, hospitals: data.department === '안과' ? [] :
-          [{ id: '19', name: label + ' 병원', category: '의원', lat: 37.57, lng: 126.98, phone: '', address: label, distance: 80, url: '' }] }));
-      }
-      const query = new URLSearchParams(search);
-      const to = query.get('to');
-      const includesToday = !to || to >= date;
-      const routes = { '/api/auth/login': login, '/api/auth/me': { email: 'moti@example.test' }, '/api/records/generation': { generation: window.fixture.generation },
-        '/api/records/history': { records: window.fixture.deleteCount ? [] : [record, eyeRecord], hasMore: false },
-        '/api/records/keyboard': window.fixture.deleteCount ? [] : [keyboard],
-        '/api/records/keyboard/key-local': keyboard, '/api/records/posture-statistics': includesToday ? [posture('turtle', 9, 82), posture('balance', 9, 91), posture('turtle', 16, 77)] : [],
-        '/api/records/eye-statistics': includesToday ? [eyeRow] : [], ['/api/records/posture/' + encodeURIComponent(record.id)]:
-          { record, buckets: observed.map(index => ({ ...posture('turtle', 9, 78 + 4 * index), minute: start + 60_000 * index })) },
-        ['/api/records/posture/' + encodeURIComponent(balance.id)]:
-          { record: balance, buckets: [{ ...posture('balance', 9, 91), minute: start }] },
-        ['/api/records/eye/' + encodeURIComponent(eyeRecord.id)]:
-          { record: eyeRecord, buckets: observed.map(index => ({ ...eyeRow, minute: eyeRecord.startedAt + 60_000 * index, blinks: index === 3 ? 0 : 12 + 3 * index })) } };
-      if (call === 'GET /api/records/history' && window.fixture.deferHistory) {
-        return new Promise(resolve => { window.fixture.finishHistory = status => resolve(Response.json(routes[path], { status })); });
-      }
-      if (call === 'GET /api/records/history' && window.fixture.historyOffsets) {
-        const offset = Number(query.get('offset'));
-        window.fixture.historyOffsets.push(offset);
-        const page = { records: [record, eyeRecord].slice(offset, offset + 1), hasMore: offset === 0 };
-        if (offset === 1) {
-          return new Promise(resolve => { window.fixture.finishHistoryPage = status => resolve(Response.json(page, { status })); });
-        }
-        return Promise.resolve(Response.json(page));
-      }
-      if (method === 'GET' && path.startsWith('/api/records/eye/') && !(path in routes)) {
-        return Promise.resolve(Response.json({ message: '안구 기록을 찾을 수 없습니다.' }, { status: 404 }));
-      }
-      return Promise.resolve(Response.json(routes[path] ?? []));
+    // The record store of the desktop app (electron/preload.ts), with the calls it got and the failures a check asks for.
+    const includesToday = query => query.from <= date && query.to >= date && !window.fixture.deleteCount;
+    const commands = {
+      generation: () => window.fixture.generation,
+      clear: () => { window.fixture.deleteCount++; return ++window.fixture.generation; },
+      write: () => {}, writeEye: () => {}, writeKeyboard: () => {},
+      history: query => {
+        const records = includesToday(query) ? [record, eyeRecord] : [];
+        if (!window.fixture.historyOffsets) return { records, hasMore: false };
+        window.fixture.historyOffsets.push(query.offset);
+        return { records: records.slice(query.offset, query.offset + 1), hasMore: query.offset === 0 };
+      },
+      statistics: query => includesToday(query) ? [posture('turtle', 9, 82), posture('balance', 9, 91), posture('turtle', 16, 77)] : [],
+      eyeStatistics: query => includesToday(query) ? [eyeRow] : [],
+      keyboardStatistics: query => includesToday(query) ? [keyboard] : [],
+      detail: id => id === record.id ? { record, buckets: observed.map(index => ({ ...posture('turtle', 9, 78 + 4 * index), minute: start + 60_000 * index })) }
+        : { record: balance, buckets: [{ ...posture('balance', 9, 91), minute: start }] },
+      eyeDetail: id => {
+        if (id !== eyeRecord.id) throw new Error('기록을 찾을 수 없습니다.');
+        return { record: eyeRecord, buckets: observed.map(index => ({ ...eyeRow, minute: eyeRecord.startedAt + 60_000 * index, blinks: index === 3 ? 0 : 12 + 3 * index })) };
+      },
+      keyboardDetail: () => keyboard,
     };
+    const failed = { ok: false, error: '이 시험의 요청이 실패했습니다.' };
+    const answer = (command, input) => {
+      window.fixture.requests.push(command);
+      if (window.fixture.failures.includes(command)) return failed;
+      try { return { ok: true, value: commands[command](input) }; } catch (error) { return { ok: false, error: error.message }; }
+    };
+    window.motiRecords = { ...Object.fromEntries(Object.keys(commands).map(command => [command, async input => answer(command, input)])),
+      history: query => {
+        const received = answer('history', query);
+        if (window.fixture.deferHistory) return new Promise(resolve => { window.fixture.finishHistory = ok => resolve(ok ? received : failed); });
+        if (window.fixture.historyOffsets && query.offset === 1) {
+          return new Promise(resolve => { window.fixture.finishHistoryPage = ok => resolve(ok ? received : failed); });
+        }
+        return Promise.resolve(received);
+      },
+      writePostureTimeline: async () => {}, readPostureDay: async () => [], clearPostureTimelines: async () => {}, onClosing: () => () => {} };
   ` });
 
   await viewport(1100, 800);
-  await page('/#/login');
-  await text('h1', 'Moti');
-  // The sign-in screens have no line under the window strip (2026-12-02); inside the app it is back.
-  const stripLine = () => read(`getComputedStyle(document.querySelector('.window-titlebar')).borderBottomColor`);
-  assert.equal(await stripLine(), 'rgba(0, 0, 0, 0)');
-  for (const [field, value] of [['username', 'moti'], ['current-password', 'fixture-password']]) {
-    await read(`document.querySelector('input[autocomplete="${field}"]').focus()`);
-    await send('Input.insertText', { text: value });
-  }
-  await clickTopEdge('form button[type="submit"]', '시작하기');
-  await eventually(() => read(`!!document.querySelector('.app-sidebar') && !!document.querySelector('.home-focus')`), Boolean, 'home after login');
-  assert.notEqual(await stripLine(), 'rgba(0, 0, 0, 0)');
-  assert.equal(await read(`window.fixture.requests.filter(call => call === 'POST /api/auth/login').length`), 1);
+  await page('/');
+  await eventually(() => read(`!!document.querySelector('.app-sidebar') && !!document.querySelector('.home-focus')`), Boolean, 'the app opens on the home screen');
   // The sidebar runs to the top of the window beside the window strip (2026-12-02). Its button slides it out; the one
   // at the left of the strip brings it back, and focus moves to the button that took the pressed one's place.
   const sidebarVisibility = () => read(`getComputedStyle(document.querySelector('.app-sidebar')).visibility`);
@@ -593,8 +563,8 @@ try {
   await text('section[aria-label="날짜별 점수"]', '날짜별 점수');
   await click('[role="group"][aria-label="기간"] button', '30일');
   await text('[role="group"][aria-label="기간"] [aria-pressed="true"]', '30일');
-  // 통계·학습이력·AI 총평 keep the column of the home screen (2026-12-02): at most max(880, (height - 488) × 16/9) px wide
-  // and in the middle, with the 통계 tabs and the AI 총평 box lined up with it. Their panes drag like the home pane, stop
+  // 통계·학습이력·총평 keep the column of the home screen (2026-12-02): at most max(880, (height - 488) × 16/9) px wide
+  // and in the middle, with the 통계 tabs and the 총평 box lined up with it. Their panes drag like the home pane, stop
   // at half the page instead of changing the screen, and close like a magnet past their narrowest.
   await viewport(1920, 1080);
   const keepsColumn = (label, lined = []) => eventually(() => read(`(() => {
@@ -622,9 +592,9 @@ try {
   await click('nav a', '학습이력');
   await text('h1', '학습이력');
   await keepsColumn('학습이력');
-  await click('nav a', 'AI 총평');
-  await text('h1', 'AI 총평');
-  await keepsColumn('AI 총평', ['section[aria-label="선택한 날짜의 측정 기록"]']);
+  await click('nav a', '총평');
+  await text('h1', '총평');
+  await keepsColumn('총평', ['section[aria-label="선택한 날짜의 측정 기록"]']);
   await viewport(1100, 800);
   await click('nav a', '통계');
   await text('h1', '통계');
@@ -670,7 +640,7 @@ try {
   await noHorizontal(320, 568);
   // A browser window narrower than the app's 800 px keeps the sidebar as a rail of icons with names.
   assert.deepEqual(await read(`[...document.querySelectorAll('nav .sb-item')].map(el => el.innerText.trim())`),
-    ['학습이력', '통계', 'AI 총평', '환경설정', '로그아웃']);
+    ['학습이력', '통계', '총평', '환경설정']);
   assert.equal(await read(`document.querySelector('.app-sidebar').getBoundingClientRect().width`), 64);
   await click('nav a', '통계');
   for (const days of [7, 30]) {
@@ -714,7 +684,7 @@ try {
   await openHistoryByKeyboard(7, true);
   assert.match(await calendarLabel(), /기록 불러오는 중/);
   await eventually(() => read(`typeof window.fixture.finishHistory === 'function'`), Boolean, 'the history request is pending');
-  await read(`window.fixture.deferHistory = false; window.fixture.finishHistory(503)`);
+  await read(`window.fixture.deferHistory = false; window.fixture.finishHistory(false)`);
   await text('[role="alert"]', '상체 기록을 불러오지 못했어요');
   await eventually(calendarLabel, label => label?.includes('기록을 불러오지 못함'), 'the focused date reports a query failure');
   const weekView = '[aria-label="달력 보기"] button[aria-pressed="true"]';
@@ -738,14 +708,14 @@ try {
   await text('main [role="status"]', '상체 기록을 불러오는 중이에요');
   await click(historyList + ' button', '상체');
   await text(detailPane, '상체');
-  await read(`window.fixture.finishHistoryPage(503); delete window.fixture.finishHistoryPage`);
+  await read(`window.fixture.finishHistoryPage(false); delete window.fixture.finishHistoryPage`);
   await text('[role="alert"]', '상체 기록 일부를 불러오지 못했어요');
   await text(detailPane, '상체');
   assert.equal(await read(`document.querySelector('${historyList} button[aria-pressed="true"]').textContent.includes('상체')`), true);
   await click('[role="alert"] button', '다시 시도');
   await eventually(() => read(`typeof window.fixture.finishHistoryPage === 'function'`), Boolean, 'the retried second history page is pending');
   await text(detailPane, '상체');
-  await read(`window.fixture.finishHistoryPage(200)`);
+  await read(`window.fixture.finishHistoryPage(true)`);
   await eventually(() => read(`!document.querySelector('main [role="alert"]') && document.querySelector('${historyList} button[aria-pressed="true"]').textContent.includes('깜빡임')`),
     Boolean, 'the remaining page adds the eye record to the selected camera run');
   await expectMinuteGap('분별 깜빡임 빈도');
@@ -755,29 +725,23 @@ try {
   await read(`delete window.fixture.historyOffsets; delete window.fixture.finishHistoryPage`);
   await click('nav a', '통계');
 
-  await read(`window.fixture.failures = ['GET /api/records/history']; window.fixture.requests = []`);
+  await read(`window.fixture.failures = ['history']; window.fixture.requests = []`);
   await click('nav a', '학습이력');
   await text('[role="alert"]', '상체 기록을 불러오지 못했어요');
   // In this narrow window the detail pane opens on demand; the keyboard record is the one chosen.
   await text(historyList + ' button[aria-pressed="true"]', '키보드');
-  const keyboardRequests = `window.fixture.requests.filter(path => path === 'GET /api/records/keyboard').length`;
+  const keyboardRequests = `window.fixture.requests.filter(command => command === 'keyboardStatistics').length`;
   const keyboardBeforeRetry = await read(keyboardRequests);
   await read(`window.fixture.failures = []`);
   await click('[role="alert"] button', '다시 시도');
   await text(historyList, '상체');
   assert.equal(await read(keyboardRequests), keyboardBeforeRetry);
   await click('nav a', '통계');
-  await read(`window.fixture.failures = ['GET /api/records/keyboard']`);
+  await read(`window.fixture.failures = ['keyboardStatistics']`);
   await click('nav a', '학습이력');
   await text('[role="alert"]', '키보드 기록을 불러오지 못했어요');
   await text(historyList, '상체');
-  await read(`window.fixture.failures = ['GET /api/auth/me']`);
-  await openSettings('비밀번호 · 이메일');
-  await text('section[aria-label="비밀번호 · 이메일"]', '이메일 조회 실패');
-  assert.equal(await read(`[...document.querySelectorAll('section[aria-label="비밀번호 · 이메일"] button')].find(b => b.textContent.includes('재설정')).disabled`), true);
   await read(`window.fixture.failures = []`);
-  await click('section[aria-label="비밀번호 · 이메일"] button', '이메일 다시 조회');
-  await text('section[aria-label="비밀번호 · 이메일"]', 'moti@example.test');
   await read(`window.fixture.storeOriginal = Storage.prototype.setItem; Storage.prototype.setItem = function (key, value) {
     if (key === 'postureAI.notifications') throw new DOMException('fixture quota', 'QuotaExceededError');
     return window.fixture.storeOriginal.call(this, key, value);
@@ -791,11 +755,14 @@ try {
   await closeSettings();
   await viewport(1100, 800);
 
-  await click('nav a', 'AI 총평');
-  const generation = () => click('section[aria-label="선택한 날짜의 측정 기록"] button', '총평 받기');
+  await click('nav a', '총평');
   const { today: reviewToday, prior: reviewPrior } = await read('fixture.reviewDates');
-  const rangeKey = `${reviewPrior}:${reviewToday}`;
-  // The month calendar opens above the records to send (2026-12-01) and closes once a range is chosen.
+  // The review of the chosen dates is there without asking for it.
+  const overview = 'section[aria-label="총평"]';
+  await text(overview, '하루 동안 남긴 측정 기록을 모았어요.');
+  await text('section[aria-label="결과표"]', '목');
+  await text('section[aria-label="선택한 날짜의 측정 기록"]', '키보드');
+  // The month calendar opens above the day's records (2026-12-01) and closes once a range is chosen.
   const openPicker = async () => {
     if (!await read(`!!document.querySelector('[aria-label="총평 날짜 고르기"]')`)) await click('button[aria-haspopup="dialog"]');
     await eventually(() => read(`!!document.querySelector('[aria-label="총평 날짜 고르기"] [aria-label="달력"]')`), Boolean, 'the review calendar is open');
@@ -808,24 +775,11 @@ try {
       await activate(date === reviewToday ? '다음 기간' : '이전 기간');
     }
     await click(selector);
-    // The chosen date reaches the address in a router transition; the records to send follow it.
+    // The chosen date reaches the address in a router transition; its records and review follow it.
     await delay(400);
   };
-  const pendingReview = key => eventually(() => read(`typeof fixture.reviews[${JSON.stringify(key)}] === 'function'`), Boolean, `review request ${key}`);
-  const resolveReview = (key, body, status = 200) => read(`fixture.reviews[${JSON.stringify(key)}](Response.json(${JSON.stringify(body)}, { status: ${status} }))`);
-  const reviewMeta = { strengths: [], model: 'fixture', generatedAt: new Date().toISOString() };
-  const recentReview = {
-    ...reviewMeta, headline: '선택한 기간의 응답', sections: [
-      { key: 'overall', title: '선택한 기간 총평', text: '선택한 날짜의 기록을 비교했어요.' },
-      { key: 'keyboard', title: '키보드', text: '훈련 점수가 올랐어요.' },
-    ], weaknesses: [], goals: ['같은 시간에 다시 측정하기'], caution: null,
-  };
-  await generation(); await pendingReview(reviewToday);
-  assert.equal(await read(`fixture.reviewBodies[${JSON.stringify(reviewToday)}].date`), reviewToday);
-  await text('[role="status"]', '총평 작성 중');
-  assert.equal(await read(`[...document.querySelectorAll('main [role="status"]')].filter(node => node.textContent.includes('총평 작성 중')).length`), 1);
   await selectReviewDate(reviewToday);
-  await text('main', '종료일을 선택하거나');
+  await text('[aria-label="총평 날짜 고르기"]', '종료일을 고르면');
   await selectReviewDate(reviewPrior);
   await eventually(() => read(`!document.querySelector('[aria-label="총평 날짜 고르기"]')`), Boolean, 'the calendar closes after the second date');
   if (reviewPrior.slice(0, 7) === reviewToday.slice(0, 7)) {
@@ -833,35 +787,20 @@ try {
     await eventually(() => read(`document.querySelectorAll('[aria-label="달력"] button[aria-pressed="true"]').length`), n => n === 3, 'all dates of the selected range are highlighted');
     await key('Escape', 27);
   }
-  await generation(); await pendingReview(rangeKey);
-  assert.deepEqual(await read(`(() => { const review = fixture.reviewBodies[${JSON.stringify(rangeKey)}]; return [review.from, review.to, review.days.map(day => day.date)]; })()`),
-    [reviewPrior, reviewToday, [reviewToday]]);
-  await resolveReview(rangeKey, recentReview);
-  await text('main', recentReview.headline);
-  await text('section[aria-label="키보드"]', '훈련 점수가 올랐어요.');
-  await text('section[aria-label="다음 목표"]', '같은 시간에 다시 측정하기');
-  await resolveReview(reviewToday, { message: '늦은 하루 오류' }, 503);
-  assert.equal(await read(`document.querySelector('main').textContent.includes('늦은 하루 오류')`), false);
-  await read('fixture.reviews = {}');
-  await click('button', '다시 받기'); await pendingReview(rangeKey);
-  await selectReviewDate(reviewToday); await generation(); await pendingReview(reviewToday);
-  await resolveReview(reviewToday, { ...recentReview, headline: '선택한 하루의 응답', weaknesses: ['카메라 위치 확인하기'] });
-  await text('main', '선택한 하루의 응답');
-  await text('section[aria-label="아쉬운 점"]', '카메라 위치 확인하기');
-  await resolveReview(rangeKey, { ...recentReview, headline: '늦은 기간 응답' });
-  await text('main', '선택한 하루의 응답');
-  const typeAddress = value => read(`(() => {
-    const input = document.querySelector('input[aria-label="동네 이름이나 주소"]');
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, '${value}');
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-  })()`);
-  const hospitals = 'section[aria-label="주변 병원 찾기"]';
-  await typeAddress('새동네'); await click(`${hospitals} button`, '찾기'); await text(hospitals, '새동네 병원');
-  await typeAddress('실패 주소'); await click(`${hospitals} button`, '찾기'); await text(hospitals, '검색에 실패했어요');
-  assert.equal(await read(`document.querySelector('${hospitals}').textContent.includes('새동네 병원')`), false);
-  await click(hospitals + ' button', '다시 시도'); await text(hospitals, '검색에 실패했어요');
-  await typeAddress('다른동네'); await click(`${hospitals} button`, '찾기'); await text(hospitals, '다른동네 병원');
-  await click(hospitals + ' button', '안과'); await text(hospitals, '안과를 찾지 못했어요');
+  await text(overview, '선택한 기간의 측정 결과를 모았어요.');
+  await text(overview, '중 1일의 기록을 분석했어요.');
+  // A day without records has no review, and a failed read offers a retry instead of an old one.
+  await selectReviewDate(reviewPrior);
+  await text('main', '이 날짜에 측정한 기록이 없어요.');
+  assert.equal(await read(`!!document.querySelector('${overview}')`), false);
+  await read(`window.fixture.failures = ['statistics']`);
+  await selectReviewDate(reviewToday);
+  await eventually(() => read(`!document.querySelector('[aria-label="총평 날짜 고르기"]')`), Boolean, 'the second date closes the calendar');
+  await text('main [role="alert"]', '기록을 불러오지 못했어요');
+  assert.equal(await read(`!!document.querySelector('${overview}')`), false);
+  await read(`window.fixture.failures = []`);
+  await click('main [role="alert"] button', '다시 시도');
+  await text(overview, '선택한 기간의 측정 결과를 모았어요.');
 
   await goHome('상체');
   await modeButton('상체', '시작'); await modeButton('키보드', '시작');
@@ -869,10 +808,10 @@ try {
   await text('.page-head h1', '키보드');
   await openSettings('데이터 관리'); await click('button', '통계 삭제');
   const notice = 'dialog[role="alertdialog"]';
-  await text(notice, 'moti 계정');
+  await text(notice, '모두 삭제할까요?');
   await click('dialog button', '유지하기');
   assert.equal(await read('window.fixture.deleteCount'), 0);
-  await read(`window.fixture.failures = ['DELETE /api/records']`);
+  await read(`window.fixture.failures = ['clear']`);
   await click('button', '통계 삭제'); await click('dialog button', '삭제하기');
   await text(notice, '이 시험의 요청이 실패했습니다.');
   await click('dialog button', '좋아요');
@@ -888,7 +827,7 @@ try {
   await goHome('상체');
   await eventually(() => read(`document.querySelectorAll('.app-sidebar button[aria-label$=" 시작"]').length`), count => count === 2, 'deletion ends both measurements');
   assert.equal(await read('window.fixture.deleteCount'), 1);
-  await read(`window.fixture.failures = ['POST /api/records/posture']`);
+  await read(`window.fixture.failures = ['write']`);
   await modeButton('상체', '시작');
   await click('nav a', '통계');
   await text('[data-recording-status]', '저장 실패');
@@ -907,19 +846,10 @@ try {
     return stream;
   } })`);
   await modeButton('상체', '시작');
-  await eventually(() => read(`window.fixture.camera?.track.readyState`), value => value === 'live', 'camera running before cross-tab logout');
-  const { targetId } = await send('Target.createTarget', { url: base + '/#/login' });
-  const peerPage = await eventually(async () => (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find(page => page.id === targetId), Boolean, 'second browser tab');
-  const peer = await connect(peerPage.webSocketDebuggerUrl);
-  try {
-    const peerOrigin = await eventually(async () => (await peer.send('Runtime.evaluate', { expression: 'location.origin', returnByValue: true })).result.value,
-      value => value === base, 'same-origin second tab');
-    assert.equal(peerOrigin, base);
-    await peer.send('Runtime.evaluate', { expression: `localStorage.removeItem('moti.session')` });
-    await text('h1', 'Moti');
-    await eventually(() => read(`window.fixture.camera?.track.readyState`), value => value === 'ended', 'the camera stops when another tab logs out');
-  } finally { peer.close(); await send('Target.closeTarget', { targetId }); }
-  console.log('Checked narrow navigation and gauges, history and save retries, stale responses, both-mode deletion and cross-tab camera cleanup.');
+  await eventually(() => read(`window.fixture.camera?.track.readyState`), value => value === 'live', 'the camera runs while measuring');
+  await modeButton('상체', '중지');
+  await eventually(() => read(`window.fixture.camera?.track.readyState`), value => value === 'ended', 'a stop releases the camera');
+  console.log('Checked narrow navigation and gauges, history and save retries, the 총평 of chosen dates, both-mode deletion and camera cleanup.');
 } finally {
   devTools?.close();
   chrome?.kill();

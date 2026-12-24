@@ -26,9 +26,9 @@ export default function RecordDetail({ entry, query }: {
   const source = entry.source;
   const records = source.mode === 'upper' ? [...source.records, ...(source.eye ? [source.eye] : [])] : [source.stored.record];
   const unclosed = records.filter(record => record.status === 'running');
-  const running = unclosed.some(record => isRecordingHere(record.owner, record.id));
+  const running = unclosed.some(record => isRecordingHere(record.id));
   const interrupted = records.some(record => record.status === 'interrupted');
-  const unconfirmed = unclosed.filter(record => !isRecordingHere(record.owner, record.id));
+  const unconfirmed = unclosed.filter(record => !isRecordingHere(record.id));
   const lines = source.mode === 'upper'
     ? [...(source.records.length ? [MINUTE_LINES.turtle, MINUTE_LINES.balance] : []), ...(source.eye ? [MINUTE_LINES.rate] : [])] : [];
   const tags = [minutesText(entryMs(entry)), interrupted && '중단됨', running && '기록 중', entry.legacy && '이전 기준'];

@@ -55,7 +55,7 @@ export default function Statistics() {
   const shownDate = pickedDate ?? (days === 1 ? end : summary.days.findLast(day => day.hasRecords)?.date ?? end);
   const shownDay = summary.days.find(day => day.date === shownDate);
   const tabs = useRef<Partial<Record<StatMode, HTMLButtonElement | null>>>({});
-  // The day of the 1-day view is chosen in the small calendar shared with AI 총평 (2026-12-01), not the system date box.
+  // The day of the 1-day view is chosen in the small calendar shared with 총평 (2026-12-01), not the system date box.
   const dateButton = useRef<HTMLButtonElement>(null);
   const [choosingDate, setChoosingDate] = useState(false);
   useLayoutEffect(() => {

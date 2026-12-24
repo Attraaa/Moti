@@ -9,7 +9,6 @@ export const isPostureTimelineMeasure = (score: unknown, ms: unknown) =>
   inRange(ms, 0, POSTURE_TIMELINE_INTERVAL_MS) && (ms === 0 ? score === null : inRange(score, 0, 100));
 
 export interface PostureTimelineBatch {
-  owner: string;
   session: PostureTimelineStart;
   points: readonly PostureSecond[];
   endedAt: number | null;
