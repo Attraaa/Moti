@@ -11,7 +11,7 @@ export async function loadNeckModel() {
   ort.env.wasm.numThreads = 1;
   const base = new URL('models/fhp-e19/', document.baseURI);
   const response = await fetch(new URL('config.json', base));
-  if (!response.ok) throw new Error('목 모델 설정을 불러오지 못했습니다. 설치 파일을 확인해 주세요.');
+  if (!response.ok) throw new Error('목 모델 설정을 불러오지 못했습니다. Moti 압축을 다시 풀어 주세요.');
   const config = await response.json() as NeckModelConfig;
   const session = await ort.InferenceSession.create(new URL('model.onnx', base).href, { executionProviders: ['wasm'] });
   return createNeckModel(ort, session, appNeckConfig(config));

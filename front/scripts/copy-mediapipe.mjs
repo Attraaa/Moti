@@ -16,6 +16,6 @@ await cp(faceWasm, faceDestination, { recursive: true });
 const model = await readFile(new URL('../public/models/face_landmarker.task', import.meta.url));
 const sha256 = createHash('sha256').update(model).digest('hex');
 if (sha256 !== '64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff') {
-  throw new Error('Face Landmarker model checksum differs. See docs/eye-mode.md.');
+  throw new Error('Face Landmarker model checksum differs. See public/models/NOTICE.md.');
 }
 console.log('MediaPipe Face WASM copied; local Face Landmarker model found.');

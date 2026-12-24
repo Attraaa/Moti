@@ -21,7 +21,7 @@ async function loadPoseConstructor(): Promise<PoseConstructor> {
       script.onerror = () => {
         script.remove();
         scriptLoads.delete(src);
-        reject(new Error('로컬 자세 모델을 불러오지 못했습니다. 설치 파일을 확인해 주세요.'));
+        reject(new Error('자세 모델을 불러오지 못했습니다. Moti 압축을 다시 풀어 주세요.'));
       };
       document.head.appendChild(script);
     });

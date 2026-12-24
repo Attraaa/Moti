@@ -1,4 +1,5 @@
-"""Exercise the shipped executable without a camera, global key capture, or API/DB."""
+"""Exercise the shipped executable without a camera or global key capture."""
+import _winapi
 import argparse
 import json
 import os
@@ -29,6 +30,9 @@ def check_package(executable):
         raise AssertionError(f"Model tools were packaged: {leaked}")
     token = secrets.token_urlsafe(32)
     with tempfile.TemporaryDirectory(prefix="moti-keyboard-package-") as temporary:
+        # Started through a folder name with Korean and a space in it, as people keep Moti under such names.
+        folder = Path(temporary) / "한글 폴더"
+        _winapi.CreateJunction(str(Path(executable).parent), str(folder))
         env = dict(os.environ)
         for name in ("PYTHONHOME", "PYTHONPATH"):
             env.pop(name, None)
@@ -38,7 +42,7 @@ def check_package(executable):
                    MPLCONFIGDIR=str(Path(temporary) / "matplotlib"))
         log_path = Path(temporary) / "service.log"
         with log_path.open("wb") as log:
-            child = subprocess.Popen([executable, "--host", "127.0.0.1", "--port", "0", "--embedded"],
+            child = subprocess.Popen([str(folder / Path(executable).name), "--host", "127.0.0.1", "--port", "0", "--embedded"],
                                      cwd=temporary, env=env, stdout=log, stderr=log,
                                      creationflags=subprocess.CREATE_NO_WINDOW)
             client = socketio.Client(reconnection=False)
@@ -113,7 +117,7 @@ def check_package(executable):
                 assert client.call("stop_observation", {"token": token}, timeout=5)["ok"]
                 with urlopen(origin + "/api/status", timeout=2) as response:
                     assert json.load(response)["frames"] == 0
-                print("Packaged keyboard: startup, token rejection, MediaPipe/YOLO inference, 61-key manual map, input/result and pause passed.")
+                print("Packaged keyboard: startup from a Korean path, token rejection, MediaPipe/YOLO inference, 61-key manual map, input/result and pause passed.")
             except Exception:
                 print(log_path.read_text(encoding="utf-8", errors="replace")[-12000:])
                 raise
@@ -122,6 +126,7 @@ def check_package(executable):
                 if child.poll() is None:
                     child.terminate()
                     child.wait(timeout=10)
+                folder.rmdir()  # Only the link; the packaged files stay.
 
 
 if __name__ == "__main__":

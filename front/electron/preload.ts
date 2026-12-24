@@ -54,14 +54,18 @@ contextBridge.exposeInMainWorld('motiDiagnostics', {
 })
 
 // --------- Expose some API to the Renderer process ---------
+// The page shows these errors as they are, so they arrive without Electron's "Error invoking remote method" in front.
+const keyboardCall = (channel: string, input?: unknown) => ipcRenderer.invoke(channel, input).catch((error: Error) => {
+  throw new Error(error.message.replace(/^Error invoking remote method '[^']+': (?:Error: )?/, ''))
+})
 contextBridge.exposeInMainWorld('motiKeyboard', {
-  start: (external = false) => ipcRenderer.invoke('keyboard-service:start', external),
-  stop: () => ipcRenderer.invoke('keyboard-service:stop'),
-  settings: () => ipcRenderer.invoke('keyboard-settings:read'),
-  chooseApp: () => ipcRenderer.invoke('keyboard-settings:choose'),
-  updateSettings: (input: unknown) => ipcRenderer.invoke('keyboard-settings:update', input),
-  openApps: () => ipcRenderer.invoke('keyboard-settings:open-apps'),
-  approveOpenApp: (path: string) => ipcRenderer.invoke('keyboard-settings:approve-open-app', path),
+  start: (external = false) => keyboardCall('keyboard-service:start', external),
+  stop: () => keyboardCall('keyboard-service:stop'),
+  settings: () => keyboardCall('keyboard-settings:read'),
+  chooseApp: () => keyboardCall('keyboard-settings:choose'),
+  updateSettings: (input: unknown) => keyboardCall('keyboard-settings:update', input),
+  openApps: () => keyboardCall('keyboard-settings:open-apps'),
+  approveOpenApp: (path: string) => keyboardCall('keyboard-settings:approve-open-app', path),
   onHalt: (listener: () => void) => {
     const handle = () => listener()
     ipcRenderer.on('keyboard-service:halt', handle)

@@ -37,35 +37,19 @@ Assert-MotiToolchain
 Write-Host "Toolchain ready: Node $($MotiToolchain.node), npm $($MotiToolchain.npm), uv $($MotiToolchain.uv)"
 if ($ToolsOnly) { exit 0 }
 
-foreach ($project in @('front', 'server')) {
-    Push-Location (Join-Path $MotiRoot $project)
-    try {
-        Invoke-MotiCommand $MotiNode @($MotiNpm, 'ci', '--no-fund')
-        if ($project -eq 'front') {
-            Write-Host 'Preparing the Electron executable'
-            Invoke-MotiCommand $MotiNode @('node_modules/electron/install.js')
-            if (-not (Test-Path -LiteralPath 'node_modules/electron/dist/electron.exe' -PathType Leaf)) {
-                throw 'Electron executable is missing. Check the download output and run setup.cmd again.'
-            }
-        }
+Push-Location (Join-Path $MotiRoot 'front')
+try {
+    Invoke-MotiCommand $MotiNode @($MotiNpm, 'ci', '--no-fund')
+    Write-Host 'Preparing the Electron executable'
+    Invoke-MotiCommand $MotiNode @('node_modules/electron/install.js')
+    if (-not (Test-Path -LiteralPath 'node_modules/electron/dist/electron.exe' -PathType Leaf)) {
+        throw 'Electron executable is missing. Check the download output and run setup.cmd again.'
     }
-    finally { Pop-Location }
 }
+finally { Pop-Location }
 
 # uv downloads this exact CPython into .tools/python; a global Python is not used.
 Push-Location (Join-Path $MotiRoot 'keyboard-detect')
 try { Invoke-MotiCommand $MotiUv @('sync', '--locked', '--managed-python', '--python', $MotiToolchain.python, '--extra', 'web') }
 finally { Pop-Location }
-
-$serverEnv = Join-Path $MotiRoot 'server/.env'
-if (-not (Test-Path -LiteralPath $serverEnv)) {
-    $bytes = New-Object byte[] 48
-    $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
-    try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
-    $secret = [Convert]::ToBase64String($bytes)
-    $example = Get-Content -Raw -LiteralPath (Join-Path $MotiRoot 'server/.env.example')
-    $example = $example -replace '(?m)^JWT_SECRET=.*$', "JWT_SECRET=$secret"
-    [IO.File]::WriteAllText($serverEnv, $example, (New-Object Text.UTF8Encoding $false))
-}
-Write-Host 'Setup complete. Use moti.cmd app, server, keyboard, or check.'
-Write-Host 'Database access is configured separately in server/.env. Setup does not create or reset a database.'
+Write-Host 'Setup complete. Use moti.cmd app, keyboard, check, or package.'

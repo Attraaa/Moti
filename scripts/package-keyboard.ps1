@@ -8,7 +8,7 @@ Push-Location (Join-Path $MotiRoot 'keyboard-detect')
 try {
     Invoke-MotiCommand $MotiUv @('run', '--locked', '--managed-python', '--extra', 'web', '--group', 'build',
         'python', '-m', 'PyInstaller', '--noconfirm', '--distpath', 'dist', '--workpath', 'build', 'packaging/moti-keyboard.spec')
-    # A missing model or dynamic import must fail the package command, not the user's installation.
+    # A missing model or dynamic import must fail the package command, not the app someone downloaded.
     Invoke-MotiCommand $MotiUv @('run', '--locked', '--managed-python', '--extra', 'web', '--group', 'build',
         'python', 'scripts/check_package.py', 'dist/moti-keyboard/moti-keyboard.exe')
 }

@@ -1,7 +1,7 @@
 {
   "name": "moti",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "main": "dist-electron/main.js",
   "description": "자세와 작업 습관을 살펴보는 데스크톱 도우미",
   "author": "SJW",
@@ -43,27 +43,19 @@
     "win": {
       "icon": "public/icon.ico",
       "target": [
-        "nsis"
+        "dir"
       ]
     },
-    "nsis": {
-      "oneClick": false,
-      "perMachine": false,
-      "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
-      "createStartMenuShortcut": true,
-      "uninstallDisplayName": "Moti",
-      "license": "privacy-agreement.txt",
-      "include": "build/installer.nsh",
-      "installerLanguages": [
-        "ko_KR"
-      ],
-      "language": "1042",
-      "installerSidebar": "build/installer-art/sidebar-194.bmp",
-      "uninstallerSidebar": "build/installer-art/sidebar-194.bmp",
-      "installerIcon": "public/icon.ico",
-      "uninstallerIcon": "public/icon.ico"
-    }
+    "electronLanguages": [
+      "ko",
+      "en-US"
+    ],
+    "extraFiles": [
+      {
+        "from": "build/읽어주세요.txt",
+        "to": "읽어주세요.txt"
+      }
+    ]
   },
   "dependencies": {
     "@mediapipe/pose": "0.5.1675469404",

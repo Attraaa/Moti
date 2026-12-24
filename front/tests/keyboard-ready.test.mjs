@@ -22,7 +22,7 @@ test('spawn errors and preparation timeouts produce retryable errors', async () 
   const missing = child();
   const startup = waitForKeyboardReady(missing, 50);
   missing.emit('error', Error('fixture path'));
-  await assert.rejects(startup, /설치 상태/);
+  await assert.rejects(startup, /파일이 모두 있는지/);
   await assert.rejects(waitForKeyboardReady(child(), 10), /준비 시간/);
 });
 

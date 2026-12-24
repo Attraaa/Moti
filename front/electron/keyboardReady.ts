@@ -10,7 +10,7 @@ export function waitForKeyboardReady(child: ChildProcessWithoutNullStreams, time
     let handled = false;
     let nextStage = 0;
     const exit = () => finish(Error('키보드 분석기가 준비 중에 종료됐어요. 학습에서 다시 시작해 주세요.'));
-    const fail = () => finish(Error('키보드 분석기를 실행하지 못했어요. 설치 상태를 확인한 뒤 다시 시작해 주세요.'));
+    const fail = () => finish(Error('키보드 분석기를 실행하지 못했어요. Moti 폴더의 파일이 모두 있는지 확인한 뒤 다시 시작해 주세요.'));
     const expire = () => finish(Error('키보드 분석기 준비 시간이 지났어요. 학습에서 다시 시작해 주세요.'));
     let timer = setTimeout(expire, timeoutMs);
     function finish(error: Error | null, port = 0) {

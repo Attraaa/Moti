@@ -15,6 +15,7 @@ import { registerNotificationHandlers } from './notificationHandlers'
 import { OverlayWindow } from './overlayWindow'
 import { createDiagnosticLog, watchDiagnostics } from './diagnostics'
 import { waitForKeyboardReady } from './keyboardReady'
+import { prepareDataFolder } from './dataFolder'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -33,14 +34,25 @@ const publicDirectory = app.isPackaged ? distDirectory : path.join(__dirname, '.
 process.env.VITE_PUBLIC = publicDirectory
 
 app.setName('Moti')
+// Everything Moti keeps stays in one folder: `data` beside Moti.exe, or front/data in a development run.
+const dataDirectory = app.isPackaged ? path.join(path.dirname(process.execPath), 'data') : path.join(__dirname, '../data')
+try { prepareDataFolder(dataDirectory) }
+catch {
+  dialog.showErrorBox('Moti를 시작할 수 없습니다',
+    `기록을 저장할 폴더에 파일을 쓸 수 없습니다.\n${dataDirectory}\n\nMoti 폴더를 통째로 바탕 화면이나 문서 폴더로 옮긴 뒤 다시 실행해 주세요.`)
+  app.exit(1)
+}
+app.setPath('userData', dataDirectory)
+// Chromium's own files (localStorage, cache) stay apart from the records.
+app.setPath('sessionData', path.join(dataDirectory, 'browser'))
 const notificationAppId = app.isPackaged ? 'com.graduation.moti' : 'com.graduation.moti.development'
 if (process.platform === 'win32') app.setAppUserModelId(notificationAppId)
 const ownsInstance = app.requestSingleInstanceLock()
 if (!ownsInstance) app.quit()
-// %APPDATA%\Moti\logs — see electron/diagnostics.ts for what is (and is never) written.
-const diagnostics = createDiagnosticLog(path.join(app.getPath('userData'), 'logs'))
-// %APPDATA%\Moti\main-window.json: the main window's position, size and maximized state when it was last closed.
-const windowStatePath = path.join(app.getPath('userData'), 'main-window.json')
+// See electron/diagnostics.ts for what is (and is never) written.
+const diagnostics = createDiagnosticLog(path.join(dataDirectory, 'logs'))
+// The main window's position, size and maximized state when it was last closed.
+const windowStatePath = path.join(dataDirectory, 'main-window.json')
 
 let allowClose = false
 let closingTimer: ReturnType<typeof setTimeout> | undefined
@@ -145,7 +157,7 @@ const startKeyboardService = async (external: boolean) => {
       args = ['--host', '127.0.0.1', '--port', '0', '--embedded']
       cwd = path.dirname(command)
       if (!existsSync(command)) {
-        throw new Error('설치 파일에 키보드 분석 실행 파일이 포함되지 않았습니다.')
+        throw new Error('키보드 분석 실행 파일이 없습니다. Moti 압축을 다시 풀어 주세요.')
       }
     } else {
       const projectRoot = path.resolve(__dirname, '../..')
@@ -160,7 +172,8 @@ const startKeyboardService = async (external: boolean) => {
     const child = spawn(command, args, {
       cwd,
       env: { ...process.env, MOTI_KEYBOARD_TOKEN: token, MOTI_KEYBOARD_CONTROL_TOKEN: controlToken,
-        MOTI_APPROVED_APPS: JSON.stringify(observeApps ? settings.apps.map(item => item.path) : []), PYTHONUNBUFFERED: '1' },
+        MOTI_APPROVED_APPS: JSON.stringify(observeApps ? settings.apps.map(item => item.path) : []), PYTHONUNBUFFERED: '1',
+        MPLCONFIGDIR: path.join(dataDirectory, 'keyboard') },
       windowsHide: true,
     })
     if (generation !== keyboardGeneration) {
@@ -214,9 +227,9 @@ const trustedAppWindow = (event: Electron.IpcMainInvokeEvent | Electron.IpcMainE
 }
 // Opened by the first request. A file that cannot be opened answers each request with the reason, and is tried again.
 let records: RecordRepository | null = null
-registerRecordHandlers(ipcMain, trustedAppWindow, () => records ??= new RecordRepository(path.join(app.getPath('userData'), 'records.sqlite')))
+registerRecordHandlers(ipcMain, trustedAppWindow, () => records ??= new RecordRepository(path.join(dataDirectory, 'records.sqlite')))
 app.on('will-quit', () => { records?.close(); records = null })
-const timelines = createPostureTimelineStore(path.join(app.getPath('userData'), 'posture-timelines'))
+const timelines = createPostureTimelineStore(path.join(dataDirectory, 'posture-timelines'))
 ipcMain.handle('records:posture-timeline-write', (event, batch) => { trustedAppWindow(event); return timelines.write(batch) })
 ipcMain.handle('records:posture-timelines-day', (event, from, to) => { trustedAppWindow(event); return timelines.readDay(from, to) })
 ipcMain.handle('records:posture-timelines-clear', event => { trustedAppWindow(event); return timelines.clear() })
@@ -337,7 +350,7 @@ function createWindow() {
   win.on('resize', remember)
   win.on('move', remember)
   win.on('close', event => {
-    try { writeFileSync(windowStatePath, JSON.stringify(state)) } catch { /* A read-only profile reopens as it was last saved. */ }
+    try { writeFileSync(windowStatePath, JSON.stringify(state)) } catch { /* A full disk reopens the window as it was last saved. */ }
     if (allowClose) return
     overlay?.back()
     event.preventDefault()
@@ -386,16 +399,16 @@ app.on('activate', () => {
 
 if (ownsInstance) app.whenReady().then(() => {
   watchDiagnostics(diagnostics, { app, screen, powerMonitor, ipc: ipcMain, mainWindow: () => win })
-  const positionPath = path.join(app.getPath('userData'), 'overlay-window.json')
+  const positionPath = path.join(dataDirectory, 'overlay-window.json')
   overlay = new OverlayWindow(ipcMain, {
     owner: () => win, trustedOwner: trustedAppWindow, create: options => new BrowserWindow(options), screen,
     url: new URL('overlay.html', recordsPageUrl).href, preload: path.join(__dirname, 'preload.cjs'),
     beforeOpen: () => { cameraWindow?.close() }, changed: presentationChanged,
     readPosition: () => { try { const value = JSON.parse(readFileSync(positionPath, 'utf8')); return ['x', 'y', 'width', 'height'].every(k => Number.isFinite(value[k])) ? value : null } catch { return null } },
-    writePosition: bounds => { try { writeFileSync(positionPath, JSON.stringify(bounds)) } catch { /* The return action remains available on read-only profiles. */ } },
+    writePosition: bounds => { try { writeFileSync(positionPath, JSON.stringify(bounds)) } catch { /* Without it the overlay opens at its first position. */ } },
   })
-  // NSIS registers the installed app. Register the development executable separately
-  // so Windows can identify its native notifications without an installed release.
+  // Windows shows notifications only for apps in the Start Menu. Electron puts the packaged app there by itself, under the
+  // name of the executable. A development run gets its own shortcut, which also carries the project path.
   if (process.platform === 'win32' && !app.isPackaged) {
     try {
       const programs = path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs')

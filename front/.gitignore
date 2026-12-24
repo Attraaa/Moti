@@ -9,13 +9,15 @@ lerna-debug.log*
 
 node_modules
 public/mediapipe/
-# E19 parity fixtures hold study participants' face landmarks: local only (docs/calibration.md)
+# E19 parity fixtures hold study participants' face landmarks: local only (docs/development.md)
 tests/fixtures/fhp-e19-parity/
 .moti-cache/
 dist
 dist-ssr
 dist-electron
 release
+# What a development run records (electron/main.ts)
+/data/
 *.local
 .tsbuildinfo/
 .vite-cache/
