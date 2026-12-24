@@ -15,7 +15,7 @@ class KeyEvent:
 
     key: str
     event_type: str = "press"
-    source: str = "global"
+    source: str = "external"
     perf_counter_ns: int = 0
     wall_time_ns: int = 0
     browser_perf_ms: Optional[float] = None

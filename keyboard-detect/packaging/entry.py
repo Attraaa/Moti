@@ -1,13 +1,9 @@
-"""Windows executable entry point; writable caches stay outside the install folder."""
+"""Windows executable entry point. Moti passes the folder for writable caches (front/electron/main.ts)."""
 import multiprocessing
-import os
-from pathlib import Path
 
 
 if __name__ == "__main__":
     multiprocessing.freeze_support()
-    cache = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "Moti" / "keyboard"
-    os.environ.setdefault("MPLCONFIGDIR", str(cache / "matplotlib"))
 
     from keylog.service import main
 

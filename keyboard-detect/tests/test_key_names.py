@@ -1,6 +1,6 @@
 import unittest
 
-from keylog.key_capture import normalize_key_name
+from keylog.key_names import normalize_key_name
 
 
 class NormalizeBrowserKeyTests(unittest.TestCase):
