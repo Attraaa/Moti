@@ -817,7 +817,6 @@ try {
   const recentReview = {
     ...reviewMeta, headline: '선택한 기간의 응답', sections: [
       { key: 'overall', title: '선택한 기간 총평', text: '선택한 날짜의 기록을 비교했어요.' },
-      { key: 'keyboard', title: '키보드', text: '훈련 점수가 올랐어요.' },
     ], weaknesses: [], goals: ['같은 시간에 다시 측정하기'], caution: null,
   };
   await generation(); await pendingReview(reviewToday);
@@ -838,7 +837,7 @@ try {
     [reviewPrior, reviewToday, [reviewToday]]);
   await resolveReview(rangeKey, recentReview);
   await text('main', recentReview.headline);
-  await text('section[aria-label="키보드"]', '훈련 점수가 올랐어요.');
+  await text('section[aria-label="총평"]', '선택한 날짜의 기록을 비교했어요.');
   await text('section[aria-label="다음 목표"]', '같은 시간에 다시 측정하기');
   await resolveReview(reviewToday, { message: '늦은 하루 오류' }, 503);
   assert.equal(await read(`document.querySelector('main').textContent.includes('늦은 하루 오류')`), false);
