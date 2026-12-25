@@ -22,7 +22,8 @@ const APP_POLICY = [
 export default defineConfig(({ mode, command }) => ({
   base: './',
   cacheDir: './.vite-cache-screenshots',
-  build: { rollupOptions: { input: { index: 'index.html', overlay: 'overlay.html' } } },
+  // The licences of the packages in the page go into the zip's licenses folder (package.json build.extraFiles).
+  build: { license: true, rollupOptions: { input: { index: 'index.html', overlay: 'overlay.html' } } },
   // ONNX Runtime Web finds its wasm next to its own module; pre-bundling would move the module away from it.
   optimizeDeps: { exclude: ['onnxruntime-web'] },
   plugins: [

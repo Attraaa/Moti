@@ -14,10 +14,11 @@ analysis = Analysis(
     ],
     hiddenimports=["engineio.async_drivers.threading"],
     # Optional training/notebook/UI backends are not used by the local service. PyTorch and
-    # Ultralytics are model tools (export/training); the analyzer runs best.onnx.
+    # Ultralytics are model tools (export/training); the analyzer runs best.onnx. MediaPipe works
+    # without sounddevice unless it records audio, and that package's ASIO DLLs are not open source.
     # PyInstaller appends __main__ to this list; including it here keeps incremental cache keys stable.
     excludes=["tkinter", "IPython", "pytest", "jax", "jaxlib", "tensorflow", "tensorboard",
-              "PyQt5", "PyQt6", "PySide2", "PySide6", "roboflow", "torch", "torchvision", "ultralytics",
+              "PyQt5", "PyQt6", "PySide2", "PySide6", "sounddevice", "torch", "torchvision", "ultralytics",
               "__main__"],
 )
 pyz = PYZ(analysis.pure)

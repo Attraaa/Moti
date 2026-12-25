@@ -36,3 +36,10 @@ Windows 10과 11의 64비트 버전에서 쓸 수 있고, 웹캠이 필요합니
   영상과 입력한 글자는 로그에도 적지 않습니다.
 
 점수와 총평은 자세 습관을 돌아보는 참고 정보이며 의학적 진단이 아닙니다.
+
+
+라이선스
+
+Moti는 AGPL-3.0 라이선스로 공개합니다. 전문은 LICENSE.txt에 있습니다.
+소스 코드는 https://github.com/Attraaa/Graduation-Project 에서 받을 수 있습니다.
+함께 들어 있는 다른 프로그램의 라이선스는 licenses 폴더와 LICENSE.electron.txt, LICENSES.chromium.html에 있습니다.

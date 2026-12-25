@@ -11,5 +11,7 @@ try {
     # A missing model or dynamic import must fail the package command, not the app someone downloaded.
     Invoke-MotiCommand $MotiUv @('run', '--locked', '--managed-python', '--extra', 'web', '--group', 'build',
         'python', 'scripts/check_package.py', 'dist/moti-keyboard/moti-keyboard.exe')
+    Invoke-MotiCommand $MotiUv @('run', '--locked', '--managed-python', '--extra', 'web', '--group', 'build',
+        'python', 'scripts/collect_licenses.py', 'dist/licenses.txt')
 }
 finally { Pop-Location }

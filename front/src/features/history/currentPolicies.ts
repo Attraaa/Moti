@@ -12,7 +12,7 @@ export const CURRENT_POLICIES = {
   habit: HABIT_POLICY.version,
   eye: eyePolicy.version,
   keyboard: `${ANSI_QWERTY_TOUCH_POLICY_V1.id}:${ANSI_QWERTY_TOUCH_POLICY_V1.version}`,
-  // Same literal as beginKeyboardRecording in keyboard/recording.ts, which no longer writes RECOGNITION_VERSION.
+  // Same literal as beginKeyboardRecording in keyboard/recording.ts.
   recognition: 'hands-camera-manual-v3',
 };
 

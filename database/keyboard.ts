@@ -19,7 +19,6 @@ export interface KeyboardBatch {
 }
 export interface KeyboardStored { record: KeyboardRecord; counts: KeyboardCount[] }
 export interface KeyboardQuery { from: string; to: string }
-export const RECOGNITION_VERSION = 'hands-label-distance-v2';
 export const KEYBOARD_CODES = new Set([
   ...Array.from({ length: 26 }, (_, i) => `Key${String.fromCharCode(65 + i)}`),
   ...Array.from({ length: 10 }, (_, i) => `Digit${i}`),

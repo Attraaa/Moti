@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "main": "dist-electron/main.js",
   "description": "자세와 작업 습관을 살펴보는 데스크톱 도우미",
-  "author": "SJW",
+  "author": "Moti",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -54,6 +54,30 @@
       {
         "from": "build/읽어주세요.txt",
         "to": "읽어주세요.txt"
+      },
+      {
+        "from": "../LICENSE",
+        "to": "LICENSE.txt"
+      },
+      {
+        "from": "dist/.vite/license.md",
+        "to": "licenses/app.md"
+      },
+      {
+        "from": "../keyboard-detect/dist/licenses.txt",
+        "to": "licenses/keyboard.txt"
+      },
+      {
+        "from": "public/models/NOTICE.md",
+        "to": "licenses/mediapipe.md"
+      },
+      {
+        "from": "public/models/LICENSE-APACHE-2.0.txt",
+        "to": "licenses/LICENSE-APACHE-2.0.txt"
+      },
+      {
+        "from": "src/assets/fonts/Pretendard-LICENSE.txt",
+        "to": "licenses/Pretendard-LICENSE.txt"
       }
     ]
   },
@@ -61,10 +85,8 @@
     "@mediapipe/pose": "0.5.1675469404",
     "@mediapipe/tasks-vision": "0.10.32",
     "@tailwindcss/vite": "^4.2.4",
-    "autoprefixer": "^10.5.0",
     "lucide-react": "^1.14.0",
     "onnxruntime-web": "1.23.2",
-    "postcss": "^8.5.13",
     "react": "^19.2.5",
     "react-dom": "^19.2.5",
     "react-router-dom": "^7.14.2",
