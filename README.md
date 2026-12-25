@@ -19,7 +19,7 @@
 </div>
 
 > [!IMPORTANT]
-> **로그인과 서버가 필요한 이전 버전입니다.** 내려받아 바로 쓰는 버전은 [main 브랜치](https://github.com/Attraaa/Graduation-Project/tree/main)에 있습니다.
+> **로그인과 서버가 필요한 이전 버전입니다.** 내려받아 바로 쓰는 버전은 [main 브랜치](https://github.com/Attraaa/Moti/tree/main)에 있습니다.
 >
 > 공용 서버는 더 이상 운영하지 않습니다. 이 버전은 로그인해야 쓸 수 있으므로, 직접 써 보려면 [서버도 함께 실행](#실행-방법)해야 합니다.
 
@@ -81,7 +81,7 @@ flowchart LR
 
 공용 서버가 없으므로 앱과 API 서버를 모두 자신의 PC에서 실행해야 합니다. Windows x64, MySQL 8, 인증 메일을 보낼 SMTP 계정이 필요합니다.
 
-1. 이 브랜치를 `git clone -b server-version https://github.com/Attraaa/Graduation-Project.git`으로 받은 뒤 `setup.cmd`를 실행합니다. Node.js와 Python이 프로젝트 폴더 안에 설치되고 `server/.env`가 만들어집니다. 첫 설치에는 인터넷 연결이 필요합니다.
+1. 이 브랜치를 `git clone -b server-version https://github.com/Attraaa/Moti.git`으로 받은 뒤 `setup.cmd`를 실행합니다. Node.js와 Python이 프로젝트 폴더 안에 설치되고 `server/.env`가 만들어집니다. 첫 설치에는 인터넷 연결이 필요합니다.
 2. MySQL에 `moti` 데이터베이스를 새로 만들고, 그 안에서 `server/schema.sql`을 실행합니다.
 3. `server/.env`에 데이터베이스 접속 정보와 SMTP 계정을 적습니다.
 4. `front/.env.local` 파일을 만들어 `VITE_MOTI_API_URL=http://localhost:4000`을 적습니다.
