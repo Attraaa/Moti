@@ -5,7 +5,7 @@
 ; uninstaller with BUILD_UNINSTALLER) by makensis -WX, where an unused function or variable fails the build: hence the
 ; !ifdef guards around functions and variables.
 ;
-; What it changes (docs/development.md, "Windows 설치 파일"):
+; What it changes:
 ; - Korean-only wording without "(을)를"-style placeholders, Malgun Gothic and sharp text on scaled displays;
 ; - pages: welcome → privacy, camera and AI notice (privacy-agreement.txt) → folder → install → finish; no
 ;   "install for whom" page (always this user, no administrator rights), Cancel asks before quitting;

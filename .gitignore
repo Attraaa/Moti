@@ -2,9 +2,6 @@
 /reports/
 .DS_Store
 
-# Runtime posture database stored beside the SQLite source by explicit project policy
-/database/sqlite/posture.sqlite*
-
 # Project-managed Windows runtimes and Python environments
 /.tools/
 **/.venv/
@@ -12,14 +9,3 @@
 *.py[cod]
 output
 tmp
-
-# One-off local helper scripts for report/screenshot generation
-/scripts/capture-moti-screenshots.mjs
-/scripts/create-moti-flow-svg.mjs
-/scripts/create_moti_report.py
-
-# Personal local workspace
-/seop/
-
-# graphify knowledge graph output
-graphify-out/

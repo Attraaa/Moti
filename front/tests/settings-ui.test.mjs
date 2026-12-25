@@ -78,15 +78,15 @@ test('the settings window lists the seven groups and shows each with fixed coach
 
 test('settings page reflects stored account, theme and alerts with old sensitivity and frequency choices hidden', () => {
   const out = page({
-    'moti.session': JSON.stringify({ token: 't', user: { id: '7', username: 'moti_user', nickname: '정섭' } }),
+    'moti.session': JSON.stringify({ token: 't', user: { id: '7', username: 'moti_user', nickname: '모티' } }),
     'postureAI.theme': 'dark', 'postureAI.notifications': 'off', 'postureAI.alertFrequency': '30',
     'postureAI.alertStrength': 'strong', 'postureAI.scoreThreshold': '85', 'postureAI.alertSeconds': '10',
     'postureAI.keyboardThreshold': '90', 'postureAI.keyboardAlertSeconds': '30',
     'moti.settings.balanceSensitivity': '80', 'moti.settings.eyeSensitivity': 'high', 'moti.settings.baseCva': '47',
   });
   assert.match(out, />아이디 moti_user</);
-  assert.match(out, />정<\/span>/);
-  assert.match(out, /id="settings-nickname"[^>]*value="정섭"/);
+  assert.match(out, />모<\/span>/);
+  assert.match(out, /id="settings-nickname"[^>]*value="모티"/);
   assert.match(out, /aria-pressed="true" aria-label="다크 테마"/);
   assert.match(out, /role="switch" aria-checked="false"/);
   assert.match(out, /aria-label="알림 소리"[^]*?aria-pressed="true"[^>]*>켜기</);

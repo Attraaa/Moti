@@ -9,7 +9,7 @@ lerna-debug.log*
 
 node_modules
 public/mediapipe/
-# E19 parity fixtures hold study participants' face landmarks: local only (docs/calibration.md)
+# E19 parity fixtures hold study participants' face landmarks: local only (docs/server.md)
 tests/fixtures/fhp-e19-parity/
 .moti-cache/
 dist
@@ -20,13 +20,6 @@ release
 .tsbuildinfo/
 .vite-cache/
 .vite-cache-screenshots/
-vite.screenshots.config.ts
-
-# Local planning/report drafts
-1차 기획서.html
-postureai-planning-architecture.html
-POSTUREAI_FINAL_REPORT_DRAFT.md
-SYSTEM_ARCHITECTURE_FLOW.md
 
 # Editor directories and files
 .vscode/*
