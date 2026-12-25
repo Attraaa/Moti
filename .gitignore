@@ -9,3 +9,6 @@
 *.py[cod]
 output
 tmp
+
+# Stays behind when a folder with the server version is updated; server/.env holds passwords and keys
+/server/
