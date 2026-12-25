@@ -13,7 +13,7 @@ import numpy as np
 
 from .events import FingerPoint, FrameSnapshot, KeyEvent, PressAnalysis
 from .finger_tracker import MediaPipeFingerTracker
-from .key_capture import normalize_key_name
+from .key_names import normalize_key_name
 
 
 ROOT = Path(__file__).resolve().parent.parent

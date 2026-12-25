@@ -7,7 +7,6 @@ dependencies = [
     "numpy>=1.26.0,<2.0",
     # Runs models/best.onnx; PyTorch is not needed to analyze keyboards.
     "onnxruntime>=1.20",
-    "pynput>=1.7.6",
     "mediapipe==0.10.21",
 ]
 
@@ -20,7 +19,6 @@ build = [
     # check_package.py's Socket.IO client polls over HTTP with requests.
     "requests",
 ]
-dev = ["roboflow>=1.1.0"]
 # Training models/best.pt, exporting it to best.onnx and checking the two agree.
 model = [
     "ultralytics>=8.0.0",

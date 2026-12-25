@@ -12,16 +12,13 @@ analysis = Analysis(
         (str(root / "data" / "perfect_map.json"), "data"),
         *collect_data_files("mediapipe"),
     ],
-    hiddenimports=[
-        "engineio.async_drivers.threading",
-        "pynput.keyboard._win32",
-        "pynput.mouse._win32",
-    ],
+    hiddenimports=["engineio.async_drivers.threading"],
     # Optional training/notebook/UI backends are not used by the local service. PyTorch and
-    # Ultralytics are model tools (export/training); the analyzer runs best.onnx.
+    # Ultralytics are model tools (export/training); the analyzer runs best.onnx. MediaPipe works
+    # without sounddevice unless it records audio, and that package's ASIO DLLs are not open source.
     # PyInstaller appends __main__ to this list; including it here keeps incremental cache keys stable.
     excludes=["tkinter", "IPython", "pytest", "jax", "jaxlib", "tensorflow", "tensorboard",
-              "PyQt5", "PyQt6", "PySide2", "PySide6", "roboflow", "torch", "torchvision", "ultralytics",
+              "PyQt5", "PyQt6", "PySide2", "PySide6", "sounddevice", "torch", "torchvision", "ultralytics",
               "__main__"],
 )
 pyz = PYZ(analysis.pure)
@@ -32,6 +29,7 @@ exe = EXE(
     exclude_binaries=True,
     name="moti-keyboard",
     console=True,  # Electron captures stderr and hides the process window.
+    manifest=str(root / "packaging" / "moti-keyboard.manifest"),
     upx=False,
 )
 COLLECT(exe, analysis.binaries, analysis.datas, name="moti-keyboard", upx=False)

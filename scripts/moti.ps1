@@ -33,7 +33,7 @@ switch ($Task) {
     'keyboard' {
         Push-Location (Join-Path $MotiRoot 'keyboard-detect')
         try {
-            Invoke-MotiCommand $MotiUv @('run', '--locked', '--managed-python', '--extra', 'web', 'python', 'keylog/examples/live_console_test.py', '--no-global-keylogger')
+            Invoke-MotiCommand $MotiUv @('run', '--locked', '--managed-python', '--extra', 'web', 'python', 'keylog/examples/live_console_test.py')
         } finally { Pop-Location }
     }
 }

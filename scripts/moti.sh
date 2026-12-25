@@ -41,5 +41,5 @@ case "$Task" in
         Invoke-KeyboardPython python -m unittest discover -s tests
         Invoke-KeyboardPython python scripts/check_environment.py ;;
     keyboard)
-        Invoke-KeyboardPython python keylog/examples/live_console_test.py --no-global-keylogger ;;
+        Invoke-KeyboardPython python keylog/examples/live_console_test.py ;;
 esac
