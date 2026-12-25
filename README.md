@@ -1,68 +1,136 @@
+<div align="center">
+
+<img src="front/public/icon.png" alt="Moti 로고" width="96">
+
 # Moti
 
-컴퓨터 작업 중 자세와 작업 습관을 관찰하고, 자세 변화와 휴식을 안내하는 Windows 데스크톱 프로젝트입니다.
+**컴퓨터 앞에서의 목 자세, 눈 깜빡임, 타자 습관을 카메라로 살펴보는 Windows 데스크톱 앱**
 
-## 팀원 시작 방법
+![Windows x64](https://img.shields.io/badge/Windows-x64-0078D4)
+![Electron 45](https://img.shields.io/badge/Electron-45-47848F?logo=electron&logoColor=white)
+![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![TypeScript 6](https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white)
+![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 
-1. 저장소를 받은 뒤 **`setup.cmd`를 실행**합니다. 첫 실행에는 인터넷과 설치 시간이 필요합니다.
-2. 앱 실행: **`moti.cmd`를 더블클릭**하거나 터미널에서 `moti.cmd app`을 실행합니다.
-3. 전체 개발 검사: `moti.cmd check`
+<img src="docs/images/home.png" alt="키보드와 상체를 동시에 측정하는 홈 화면" width="820">
 
-설정 스크립트가 프로젝트 안에 Node/npm, uv 관리 Python, JS/Python 의존성을 설치합니다. PC 전체의 PATH나 기존 Python을 바꾸지 않습니다. 현재 자동 설치 대상은 **Windows x64**이며 ARM64는 AI wheel 검증이 별도로 필요합니다.
+<sub>화면 속 사용자와 수치는 예시입니다.</sub>
 
-macOS arm64에서는 같은 역할의 `setup.command`, `moti.command`를 씁니다(`moti.command check` 형태로 같은 작업 이름을 받습니다). 프론트와 서버는 동작하지만 **`keyboard-detect`의 Python 환경은 아직 설치되지 않습니다.** `keyboard-detect/uv.lock`이 `sys_platform == 'win32' and platform_machine == 'AMD64'`로만 잠겨 있어 `moti.command keyboard`와 `check`의 Python 단계가 실패합니다. `package`(Windows 설치 파일)도 macOS 경로에서 검증하지 않았습니다.
+</div>
 
-| 명령 | 역할 |
+> [!IMPORTANT]
+> **로그인과 서버가 필요한 이전 버전입니다.** 내려받아 바로 쓰는 버전은 [main 브랜치](https://github.com/Attraaa/Graduation-Project/tree/main)에 있습니다.
+>
+> 공용 서버는 더 이상 운영하지 않습니다. 이 버전은 로그인해야 쓸 수 있으므로, 직접 써 보려면 [서버도 함께 실행](#실행-방법)해야 합니다.
+
+## 소개
+
+작업에 집중하다 보면 목이 언제부터 앞으로 나왔는지, 눈을 얼마나 깜빡였는지, 어떤 손가락으로 키를 눌렀는지 스스로 알기 어렵습니다. Moti는 작업하는 동안 이 습관들을 측정하고, 자세가 흐트러지면 알려 주고, 기록을 모아 변화를 보여 줍니다.
+
+상체는 웹캠으로, 손은 키보드를 내려다보는 카메라로 측정합니다. 몸에 착용하는 장비는 필요 없습니다.
+
+## 주요 기능
+
+| 기능 | 설명 |
 | --- | --- |
-| `moti.cmd setup` | 터미널에서 공통 환경 설치/복원 |
-| `moti.cmd app` | Electron 앱 개발 실행 |
-| `moti.cmd server` | API 서버 개발 실행. DB 접속 정보는 별도 설정 |
-| `moti.cmd keyboard` | 독립 Python 키보드/손가락 테스트. 기본값은 전역 키 수집 꺼짐 |
-| `moti.cmd check` | 프론트 타입/린트/테스트, 서버 빌드/테스트, Python 환경 확인 |
-| `moti.cmd package` | Windows 설치 파일 생성 |
+| **목 자세** | 직접 학습한 거북목 추정 모델이 정면 영상만으로 목이 앞으로 나온 정도를 점수와 추정 각도로 보여 줍니다. |
+| **좌우 균형** | 고개와 어깨가 옆으로 기운 정도를 점수로 보여 줍니다. |
+| **눈 깜빡임** | 개인별 눈 크기에 맞춰 1분 동안 깜빡인 횟수를 셉니다. |
+| **키보드 운지** | 키를 누른 손가락을 찾아 권장 손가락과 비교하고, 키별 히트맵으로 정리합니다. |
+| **알림과 오버레이** | 점수가 기준 아래에 머물면 Windows 알림을 보냅니다. 작은 창을 띄워 다른 작업 중에도 점수를 볼 수 있습니다. |
+| **통계와 학습이력** | 1일, 7일, 30일 단위의 변화와 측정별 기록을 확인합니다. |
+| **AI 총평** | 최대 7일의 기록을 잘한 점, 아쉬운 점, 다음 목표로 정리하고 습관 하나를 제안합니다. |
+| **주변 병원 찾기** | 카카오 지도에서 가까운 병원을 찾습니다. |
 
-`setup.cmd`는 DB를 생성하거나 초기화하지 않습니다. `server/.env`가 없을 때만 예시에서 생성하고 JWT 비밀값을 자동 발급합니다. 실제 원격 DB 주소·계정은 팀에서 정한 뒤 넣습니다.
+목과 좌우 균형 점수는 측정을 시작할 때 5초 동안 잡은 자신의 기준 자세와 비교한 값입니다.
 
-## 다음 팀원과 AI가 읽을 순서
+## 화면
 
-1. [현재 구조와 코드 시작점](docs/architecture.md)
-2. [환경과 잠금 파일](docs/dependencies.md)
-3. [실행·검증 가이드](docs/development.md)
-4. [사용자 결정과 제품 설계](docs/product-decisions.md), [캘리브레이션 계약](docs/calibration.md)
-5. [남은 작업](docs/roadmap.md)
-6. [점수·습관 평가 검증 범위와 결과](docs/evaluation.md)
-7. [모드별 개발과 AI 협업](docs/collaboration.md)
+| 자세 통계 | 키보드 통계 |
+| :---: | :---: |
+| <img src="docs/images/stats-posture.png" alt="날짜별 목 점수와 좌우 균형 점수"> | <img src="docs/images/stats-keyboard.png" alt="키보드 훈련 점수와 연습 변화"> |
 
-## AI에게 전달할 공통 작업 지침
+## 동작 방식
 
-팀원이 AI와 새 작업을 시작할 때 아래 문구를 복사하고, 이어서 이번 작업 내용을 적습니다.
-
-```text
-README.md를 먼저 읽고, docs/architecture.md, docs/product-decisions.md, docs/roadmap.md를 확인해.
-확정된 결정과 제안·미구현 항목을 구분하고, 이번 작업과 관련된 코드부터 확인해.
-구조나 계약을 변경하면 문서도 함께 갱신해.
-
-이번 작업: [구현하거나 수정할 내용을 작성]
+```mermaid
+flowchart LR
+  CAM1[웹캠] --> UP[상체 분석<br>목 · 좌우 균형 · 깜빡임]
+  CAM2[키보드 카메라] --> KEY[키보드 분석<br>손끝 · 누른 키]
+  subgraph PC[사용자 PC]
+    UP --> APP[Moti 앱]
+    KEY --> APP
+  end
+  APP -->|점수 · 시간 · 횟수| API[API 서버]
+  API --> DB[(MySQL)]
+  API -->|기록 요약| AI[모델 서버<br>AI 총평]
 ```
 
-## 구현 범위
+**카메라 영상은 사용자 PC 안에서만 분석합니다.** 영상과 입력한 글은 저장하거나 서버로 보내지 않습니다. 서버에는 계정 정보와 점수, 시간, 키별 횟수 같은 측정 집계를 저장합니다.
 
-이번 작업은 공통 개발 환경, UI 구성 정리, 서버 기본 구조, 매 세션 기준 자세 수집과 키보드 실시간 개발 연결까지 진행합니다. **완성 서비스로의 저장·배포 연결은 아직 남아 있습니다.**
+## 기술 스택
 
-- 모니터링: 홈의 상체·키보드 카드에서 바로 시작하고 각각 일시정지/재개합니다. 상체는 같은 영상에서 목 점수·추정 CVA·좌우 균형 점수·분당 깜빡임의 지금 값을 표시하고, 안내는 카메라 화면 아래 띠에 나옵니다. 목·좌우 균형과 키보드의 실시간 점수 추이는 홈 카드 아래에 표시하고, 카드의 설정 아이콘은 카메라 설정 창(장치 선택, 기준·위치 다시 잡기)을 엽니다. 목 점수는 2026-11-23부터 거북목 모델 E19(측정 시작 때 5초 보정 대비 목 부하, [보정](docs/calibration.md#거북목-모델-e19-보정-2026-11-23))이고, 좌우 균형 점수는 2026-11-25부터 고개와(보이면) 어깨선이 보정 때보다 옆으로 기운 각도입니다([평가](docs/evaluation.md#좌우-균형-점수-2026-11-25)). 실제 촬영 검증은 남아 있으며 진단이 아닙니다.
-- UI: 공통 색상/테마, 화면 틀, 대화상자 호출 구조를 정리했습니다. 모든 화면의 시각 디자인을 전면 교체한 것은 아닙니다.
-- 서버: 인증·입력 검증·오류 처리와 세션 종료/집계 경계를 정리했습니다. DB 제품은 미정이며 현재 MySQL 어댑터를 유지합니다.
-- 키보드: 개발 앱은 로컬 Python 환경을, Windows 설치 앱은 동봉된 분석기를 실행하고 100·70·0 훈련 점수, 판정 가능 비율, 사용 일관성을 표시합니다. 날짜·키·손가락별 집계를 서버에 저장하고 통계의 키보드 모드에서 히트맵·추이를 조회합니다. Moti 화면 입력과 설정에서 승인한 일반 앱을 키보드 시작 시 관찰하며 관리자 앱·미승인 앱을 제외합니다. 승인 목록이 비어 있어도 Moti 입력으로 시작할 수 있습니다. 손캠 crop·자유 회전·영상 필터를 지원합니다. `moti.cmd package`가 Python 실행 환경·모델을 포함한 분석기를 빌드하고 검사한 뒤 설치 파일에 넣습니다. 실제 인식 정확도와 깨끗한 PC 검증은 별도로 필요합니다.
-- 로그인·회원가입은 Moti API 서버 계정(JWT)입니다. 목·좌우 균형·키보드·안구 기록은 서버 MySQL에 저장하고 통계와 학습이력도 서버에서 조회합니다(서버 주소: `front/.env`의 `VITE_MOTI_API_URL`). AI·의학 정보 예시는 예시로 구분합니다. 별도 메뉴의 AI 총평은 앱이 한 줄 요약·영역별 문단·잘한 점·아쉬운 점·다음 목표를 만들고, 이 기기에 저장한 측정 요약을 AWS와 `MOTI_REVIEW_GATEWAY_URL`을 통해 미니 PC의 로컬 모델로 보내 습관 제안 하나를 받습니다([AI 총평](docs/ai-review.md)). AI 총평 화면 아래의 주변 병원 찾기는 카카오 지도·로컬 API를 쓰며 `server/.env`의 `KAKAO_REST_API_KEY`와 `front/.env.local`의 `VITE_KAKAO_JS_KEY`가 필요합니다([주변 병원 찾기](docs/nearby-hospitals.md)). 회원가입과 이메일 변경은 그 주소로 받은 인증 코드를 확인하고, 아이디 찾기와 비밀번호 재설정(로그인 화면과 설정 모두)은 가입 때 받은 이메일로 보냅니다. 모두 `server/.env`의 SMTP 설정이 있어야 동작합니다. 전체 통계의 오프라인 동기화는 후속 작업입니다. 저장 계약과 복구·삭제 정책은 [database/README.md](database/README.md)를 확인합니다.
+| 영역 | 사용 기술 |
+| --- | --- |
+| 데스크톱 앱 | Electron, React, TypeScript, Vite, Tailwind CSS, Recharts |
+| 상체 분석 | MediaPipe Pose, Face Landmarker, ONNX Runtime Web |
+| 키보드 분석 | Python, OpenCV, MediaPipe Hands, YOLO, ONNX Runtime |
+| 서버 | Node.js, Express, MySQL, JWT |
+| AI 총평 | Ollama, Gemma 3 4B |
 
-**기존 DB 주의:** `server/schema.sql`은 테이블을 삭제하는 초기화 SQL입니다. 보존할 데이터가 있는 DB에 실행하지 않습니다. `front/database_schema.sql`도 현재 서버와 구조가 다릅니다.
+## 실행 방법
 
-## 상체·키보드 모니터링
+공용 서버가 없으므로 앱과 API 서버를 모두 자신의 PC에서 실행해야 합니다. Windows x64, MySQL 8, 인증 메일을 보낼 SMTP 계정이 필요합니다.
 
-2026-10-10 안구 관찰을 상체 모니터링에 합쳤습니다. 홈의 상체 시작 한 번으로 같은 카메라의 목·어깨 점수와 분당 깜빡임을 확인합니다. 키보드는 별도 카메라에서 동시에 실행하며 두 모드를 각각 일시정지/재개할 수 있습니다. 홈 카드의 설정 아이콘으로 카메라 설정을 열어 모드별 장치를 선택·저장합니다(별도 상세 화면은 2026-11-21에 없앴습니다). 안구 점수/별도 모드 옵션/휴식 UI는 없습니다. [사용 흐름과 런타임](docs/monitoring.md)
+1. 이 브랜치를 `git clone -b server-version https://github.com/Attraaa/Graduation-Project.git`으로 받은 뒤 `setup.cmd`를 실행합니다. Node.js와 Python이 프로젝트 폴더 안에 설치되고 `server/.env`가 만들어집니다. 첫 설치에는 인터넷 연결이 필요합니다.
+2. MySQL에 `moti` 데이터베이스를 새로 만들고, 그 안에서 `server/schema.sql`을 실행합니다.
+3. `server/.env`에 데이터베이스 접속 정보와 SMTP 계정을 적습니다.
+4. `front/.env.local` 파일을 만들어 `VITE_MOTI_API_URL=http://localhost:4000`을 적습니다.
+5. 터미널 두 개를 열어 서버와 앱을 하나씩 실행합니다.
 
-상체 시작 후 열린 눈 기준 3초와 안내된 깜빡임 3회로 개인 보정을 수집합니다. 보정 동작은 실제 빈도에 포함하지 않습니다. 좌우 균형 민감도는 10%, 깜빡임 민감도는 보통을 사용합니다. 추정 CVA의 기준 CVA는 환경설정 > 상체 측정에서 고르며 기본은 52°입니다.
+```bat
+moti.cmd server
+```
 
-사이드바 도구 묶음의 **오버레이 열기**는 측정 중이거나 일시정지한 모드를 작은 창에 표시합니다. 상체에는 학습 카드와 같은 분당 깜빡임 계기도 나옵니다. **돌아가기**로 기존 화면을 복원하고, **중지**하면 본창으로 돌아가 완료 팝업을 보여 줍니다. 환경설정의 **알림 켜기**는 자세·키보드·깜빡임 경고와 측정·저장 문제 안내를 제어합니다. 자세와 키보드는 모드별 기준을 충족할 때, 깜빡임은 보정 후 눈을 뜬 채 유효 관찰 15초 동안 깜빡임이 없을 때 알립니다. 같은 경고는 상황마다 한 번 표시하며, 회복 뒤 새 상황에 다시 알릴 수 있는 최소 간격은 5초입니다. [알림·오버레이 동작](docs/monitoring.md)
+```bat
+moti.cmd app
+```
 
-기능·모델·실행·검증 한계 및 팀원의 브랜치 적용 방법은 [docs/eye-mode.md](docs/eye-mode.md)를 참고하세요.
+> [!WARNING]
+> `server/schema.sql`은 기존 테이블을 지우고 새로 만듭니다. 쓰고 있는 데이터베이스에서는 실행하지 마세요.
+
+기능마다 필요한 준비가 다릅니다.
+
+| 기능 | 필요한 준비 |
+| --- | --- |
+| 목 자세, 좌우 균형, 눈 깜빡임, 키보드 측정 | PC 안에서 계산하므로 로그인만 되면 동작합니다. |
+| 로그인, 기록 저장, 통계, 학습이력 | API 서버와 MySQL |
+| 회원가입, 비밀번호 재설정 | SMTP 계정 |
+| 주변 병원 찾기 | 카카오 REST API 키. 지도까지 보려면 JavaScript 키도 필요합니다. |
+| AI 총평 | 모델을 실행하는 서버. 이 저장소에는 없으므로 [정해진 형식](docs/ai-review.md#모델-서버)에 맞춰 준비해야 합니다. |
+
+서버 설정과 다른 명령은 [서버와 개발 안내](docs/server.md)에 있습니다.
+
+## 폴더 구조
+
+```text
+front/            Electron 앱과 화면, 상체 분석
+keyboard-detect/  키보드와 손가락 분석기
+server/           API 서버
+database/         앱과 서버가 함께 쓰는 기록 형식
+docs/             설계와 개발 문서
+```
+
+## 문서
+
+- [서버와 개발 안내](docs/server.md)
+- [측정 방식과 점수](docs/measurement.md)
+- [AI 총평](docs/ai-review.md)
+- [기록 저장](database/README.md)
+- [키보드 분석기](keyboard-detect/README.md)
+
+## 라이선스
+
+Moti는 [AGPL-3.0](LICENSE) 라이선스로 공개합니다. 키보드 검출 모델을 학습한 Ultralytics YOLO가 이 라이선스를 요구합니다. MediaPipe의 고지는 [NOTICE.md](front/public/models/NOTICE.md)에, 글꼴의 라이선스는 [Pretendard-LICENSE.txt](front/src/assets/fonts/Pretendard-LICENSE.txt)에 있습니다.
+
+> [!NOTE]
+> Moti의 점수와 각도는 작업 습관을 돌아보기 위한 참고값이며 의학적 진단이 아닙니다.
