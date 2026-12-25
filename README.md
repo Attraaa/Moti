@@ -12,7 +12,7 @@
 ![TypeScript 6](https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white)
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 
-[**내려받기**](https://github.com/Attraaa/Graduation-Project/releases)
+[**내려받기**](https://github.com/Attraaa/Moti/releases)
 
 <img src="docs/images/home.png" alt="상체와 키보드를 동시에 측정하는 홈 화면" width="820">
 
@@ -52,7 +52,7 @@
 
 64비트 Windows 10이나 11과 웹캠이 필요합니다. 상체와 키보드를 함께 측정하려면 카메라가 두 대 있어야 합니다.
 
-1. [Releases](https://github.com/Attraaa/Graduation-Project/releases)에서 `Moti-버전-windows-x64.zip`을 내려받습니다.
+1. [Releases](https://github.com/Attraaa/Moti/releases)에서 `Moti-버전-windows-x64.zip`을 내려받습니다.
 2. 압축을 풀고 `Moti` 폴더를 바탕 화면이나 문서 폴더에 둡니다.
 3. `Moti.exe`를 실행합니다. "Windows의 PC 보호" 창이 나오면 **추가 정보**를 누른 뒤 **실행**을 누릅니다. 코드 서명을 하지 않은 앱이라서 나오는 안내입니다.
 4. 홈에서 **시작**을 누르고 화면 가운데를 보며 5초 동안 바르게 앉으면 측정이 시작됩니다.
@@ -110,7 +110,7 @@ docs/             설계와 개발 문서
 
 ## 서버 버전
 
-회원가입과 로그인, API 서버, AI 총평, 주변 병원 찾기가 들어 있는 이전 버전은 [server-version 브랜치](https://github.com/Attraaa/Graduation-Project/tree/server-version)에 있습니다.
+회원가입과 로그인, API 서버, AI 총평, 주변 병원 찾기가 들어 있는 이전 버전은 [server-version 브랜치](https://github.com/Attraaa/Moti/tree/server-version)에 있습니다.
 
 ## 문서
 
